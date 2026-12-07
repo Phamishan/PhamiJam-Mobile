@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:phamijam/models/track.dart';
+import 'package:phamijam/services/platform_features.dart';
 import 'package:phamijam/widgets/network_thumbnail.dart';
 import 'package:phamijam/widgets/scrim_icon_button.dart';
+import 'package:phamijam/services/artist_name.dart';
 
 class RecentTrackCard extends StatefulWidget {
   final Track track;
@@ -40,6 +42,9 @@ class RecentTrackCard extends StatefulWidget {
 }
 
 class _RecentTrackCardState extends State<RecentTrackCard> {
+  VoidCallback? get _onToggleDownload =>
+      downloadsSupported ? widget.onToggleDownload : null;
+
   bool _hovering = false;
 
   @override
@@ -119,7 +124,7 @@ class _RecentTrackCardState extends State<RecentTrackCard> {
                               case 'add_to_playlist':
                                 widget.onMore?.call();
                               case 'download':
-                                widget.onToggleDownload?.call();
+                                _onToggleDownload?.call();
                               case 'edit_trim':
                                 widget.onEditSong?.call();
                               case 'share':
@@ -153,7 +158,7 @@ class _RecentTrackCardState extends State<RecentTrackCard> {
                                 title: Text('Add to playlist'),
                               ),
                             ),
-                            if (widget.onToggleDownload != null)
+                            if (_onToggleDownload != null)
                               PopupMenuItem(
                                 value: 'download',
                                 child: ListTile(
@@ -200,7 +205,7 @@ class _RecentTrackCardState extends State<RecentTrackCard> {
                         ),
                       ),
                     ),
-                  if (widget.onToggleDownload != null)
+                  if (_onToggleDownload != null)
                     Positioned(
                       bottom: 4,
                       left: 4,
@@ -208,7 +213,7 @@ class _RecentTrackCardState extends State<RecentTrackCard> {
                         icon: widget.isDownloaded
                             ? Icons.download_done_rounded
                             : Icons.download_rounded,
-                        onTap: widget.onToggleDownload!,
+                        onTap: _onToggleDownload!,
                       ),
                     ),
                   AnimatedOpacity(
@@ -252,7 +257,7 @@ class _RecentTrackCardState extends State<RecentTrackCard> {
               ),
               const SizedBox(height: 2),
               Text(
-                widget.track.artist,
+                cleanArtistName(widget.track.artist),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodyMedium,

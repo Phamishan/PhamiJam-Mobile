@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phamijam/components/app_flushbar.dart';
 import 'package:phamijam/components/edit_track_dialog.dart';
 import 'package:phamijam/models/track.dart';
+import 'package:phamijam/services/platform_features.dart';
 import 'package:phamijam/services/share_link_service.dart';
 import 'package:phamijam/widgets/artist_line.dart';
 import 'package:phamijam/widgets/network_thumbnail.dart';
@@ -75,6 +76,9 @@ class TrackTile extends StatefulWidget {
 }
 
 class _TrackTileState extends State<TrackTile> {
+  VoidCallback? get _onToggleDownload =>
+      downloadsSupported ? widget.onToggleDownload : null;
+
   bool _hovering = false;
 
   bool get _canEdit =>
@@ -251,7 +255,7 @@ class _TrackTileState extends State<TrackTile> {
                   widget.onPlayNext != null ||
                   widget.onRemove != null ||
                   widget.onAddToQueue != null ||
-                  widget.onToggleDownload != null ||
+                  _onToggleDownload != null ||
                   _canEdit) ...[
                 const SizedBox(width: 2),
                 if (widget.downloadProgress != null)
@@ -310,7 +314,7 @@ class _TrackTileState extends State<TrackTile> {
                         widget.onAddToQueue?.call();
                         AppFlushbar.success(context, 'Added to queue');
                       } else if (value == 'download') {
-                        widget.onToggleDownload?.call();
+                        _onToggleDownload?.call();
                       } else if (value == 'edit_trim') {
                         showEditTrackDialog(
                           context,
@@ -350,7 +354,7 @@ class _TrackTileState extends State<TrackTile> {
                             title: Text('Add to queue'),
                           ),
                         ),
-                      if (widget.onToggleDownload != null)
+                      if (_onToggleDownload != null)
                         PopupMenuItem(
                           value: 'download',
                           child: ListTile(

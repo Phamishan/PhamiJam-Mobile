@@ -15,6 +15,7 @@ import 'package:phamijam/widgets/track_tile.dart';
 import 'package:provider/provider.dart';
 import 'package:ytmusicapi_dart/ytmusicapi_dart.dart';
 import 'package:phamijam/services/log_service.dart';
+import 'package:phamijam/services/artist_name.dart';
 
 class AlbumDetailsPage extends StatefulWidget {
   final String albumId;
@@ -142,7 +143,7 @@ class _AlbumDetailsPageState extends State<AlbumDetailsPage> {
     if (artists is List) {
       for (final artist in artists) {
         if (artist is Map) {
-          final name = readYtString(artist['name']);
+          final name = cleanArtistName(readYtString(artist['name']));
           if (name.isNotEmpty) {
             final id = readYtString(artist['id']);
             entries.add(MapEntry(name, id.isEmpty ? null : id));
@@ -151,7 +152,9 @@ class _AlbumDetailsPageState extends State<AlbumDetailsPage> {
       }
     }
     if (entries.isEmpty) {
-      entries.add(MapEntry(widget.artistName, widget.artistId));
+      entries.add(
+        MapEntry(cleanArtistName(widget.artistName), widget.artistId),
+      );
     }
     return entries;
   }

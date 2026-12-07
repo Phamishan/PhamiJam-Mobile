@@ -56,6 +56,7 @@ class AppleAuthService {
       return AppleSignInResult(
         credential: oauthCredential,
         idToken: idToken,
+        authorizationCode: appleCredential.authorizationCode,
         displayName: displayName.isEmpty ? null : displayName,
       );
     } on SignInWithAppleAuthorizationException catch (error) {
@@ -87,9 +88,12 @@ class AppleSignInResult {
   const AppleSignInResult({
     required this.credential,
     required this.idToken,
+    required this.authorizationCode,
     this.displayName,
   });
   final OAuthCredential credential;
   final String idToken;
+
+  final String authorizationCode;
   final String? displayName;
 }

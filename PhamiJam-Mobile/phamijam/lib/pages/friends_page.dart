@@ -11,6 +11,7 @@ import 'package:phamijam/services/listen_along_service.dart';
 import 'package:phamijam/services/presence_service.dart';
 import 'package:provider/provider.dart';
 import 'package:phamijam/services/log_service.dart';
+import 'package:phamijam/services/artist_name.dart';
 
 class FriendsPage extends StatelessWidget {
   const FriendsPage({super.key});
@@ -338,7 +339,7 @@ class _FriendTile extends StatelessWidget {
               final track = nowPlaying.currentTrack!;
               subtitle = track.title.isEmpty
                   ? 'Listening to music'
-                  : 'Listening to ${track.title}${track.artist.isEmpty ? '' : ' · ${track.artist}'}';
+                  : 'Listening to ${track.title}${track.artist.isEmpty ? '' : ' · ${cleanArtistName(track.artist)}'}';
             } else {
               subtitle = presence.online ? 'Online' : 'Offline';
             }

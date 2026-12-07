@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:phamijam/services/song_artists_service.dart';
+import 'package:phamijam/services/artist_name.dart';
 
 final RegExp _bracketedFeat = RegExp(
   r'[\(\[]\s*(?:feat|ft|featuring)\b\.?\s*([^\)\]]+?)\s*[\)\]]',
@@ -96,11 +97,18 @@ class _ArtistLineState extends State<ArtistLine> {
     final base = widget.style ?? DefaultTextStyle.of(context).style;
     final credits = _credits;
     final hasCredits = credits != null && credits.isNotEmpty;
-    final mainName = _isMissingArtist(widget.artist) && hasCredits
-        ? credits.first
-        : widget.artist;
+    final mainName = cleanArtistName(
+      _isMissingArtist(widget.artist) && hasCredits
+          ? credits.first
+          : widget.artist,
+    );
     final featured =
-        (hasCredits ? featuredFromCredits(credits, mainName) : null) ??
+        (hasCredits
+            ? featuredFromCredits(
+                credits.map(cleanArtistName).toList(),
+                mainName,
+              )
+            : null) ??
         featuredArtistsFromTitle(widget.title, mainArtist: mainName);
     final baseSize = base.fontSize ?? 14;
     return Text.rich(

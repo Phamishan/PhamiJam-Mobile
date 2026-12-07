@@ -17,6 +17,7 @@ import 'package:phamijam/widgets/track_tile.dart';
 import 'package:provider/provider.dart';
 import 'package:ytmusicapi_dart/ytmusicapi_dart.dart';
 import 'package:phamijam/services/log_service.dart';
+import 'package:phamijam/services/artist_name.dart';
 
 VoidCallback? openArtistPageCallback(
   BuildContext context, {
@@ -100,7 +101,7 @@ Track ytSongToTrack(
   if (artists is List && artists.isNotEmpty) {
     final first = artists.first;
     if (first is Map) {
-      final name = readYtString(first['name']);
+      final name = cleanArtistName(readYtString(first['name']));
       if (name.isNotEmpty) artistName = name;
       final id = readYtString(first['id']);
       if (id.isNotEmpty) artistId = id;
@@ -112,7 +113,7 @@ Track ytSongToTrack(
   return Track(
     id: videoId.isEmpty ? item.hashCode.toString() : 'yt-$videoId',
     title: readYtString(item['title'], 'Unknown song'),
-    artist: artistName,
+    artist: cleanArtistName(artistName),
     thumbnailUrl: thumbnailUrl,
     duration: ytSongDuration(item),
     videoId: videoId.isEmpty ? null : videoId,
@@ -319,8 +320,10 @@ class _ArtistPageState extends State<ArtistPage> {
     final thumbnailUrl = ytThumbnailUrl(item);
     final artists = item['artists'];
     final artistName = (artists is List && artists.isNotEmpty)
-        ? readYtString((artists.first as Map?)?['name'], widget.artistName)
-        : widget.artistName;
+        ? cleanArtistName(
+            readYtString((artists.first as Map?)?['name'], widget.artistName),
+          )
+        : cleanArtistName(widget.artistName);
     final colorScheme = Theme.of(context).colorScheme;
 
     return Material(
@@ -393,8 +396,8 @@ class _ArtistPageState extends State<ArtistPage> {
     final colorScheme = Theme.of(context).colorScheme;
     final artist = _artist;
     final displayName = artist != null
-        ? readYtString(artist['name'], widget.artistName)
-        : widget.artistName;
+        ? cleanArtistName(readYtString(artist['name'], widget.artistName))
+        : cleanArtistName(widget.artistName);
     final subscribers = artist != null
         ? _labelCount(readYtString(artist['subscribers']), 'subscribers')
         : '';

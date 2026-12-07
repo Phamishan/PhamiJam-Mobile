@@ -25,8 +25,10 @@ import 'package:phamijam/services/google_auth_service.dart';
 import 'package:phamijam/services/phamijam_audio_handler.dart';
 import 'package:phamijam/services/jamstats_widget_service.dart';
 import 'package:phamijam/services/log_service.dart';
+import 'package:phamijam/services/platform_features.dart';
 import 'package:phamijam/services/push_notification_service.dart';
 import 'package:phamijam/services/unavailable_songs_service.dart';
+import 'package:phamijam/services/youtube_embed_engine.dart';
 import 'package:phamijam/theme/app_theme.dart';
 import 'package:phamijam/widgets/app_shell.dart';
 import 'package:provider/provider.dart';
@@ -53,8 +55,12 @@ void main() async {
   Log.i('startup', 'config loaded, starting audio service');
 
   final sharedResolver = AudioStreamResolver();
+  final youtubeEmbed = useYouTubeEmbed ? YouTubeEmbedEngine() : null;
   final audioHandler = await AudioService.init(
-    builder: () => PhamiJamAudioHandler(resolver: sharedResolver),
+    builder: () => PhamiJamAudioHandler(
+      resolver: sharedResolver,
+      youtubeEmbed: youtubeEmbed,
+    ),
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'phamishan.phamijam.audio',
       androidNotificationChannelName: 'PhamiJam playback',
@@ -63,7 +69,9 @@ void main() async {
     ),
   );
   final downloadsProvider = DownloadsProvider(resolver: sharedResolver);
-  audioHandler.resolveLocalPath = downloadsProvider.localPathFor;
+  if (downloadsSupported) {
+    audioHandler.resolveLocalPath = downloadsProvider.localPathFor;
+  }
   Log.i('startup', 'audio service ready, launching UI');
 
   unawaited(JamstatsWidgetService.refresh());
@@ -110,6 +118,12 @@ class MyApp extends StatelessWidget {
             themeMode: themeProvider.flutterThemeMode,
             theme: AppTheme.light(accentColor: themeProvider.accentColor),
             darkTheme: AppTheme.dark(accentColor: themeProvider.accentColor),
+            builder: (context, child) {
+              final app = child ?? const SizedBox.shrink();
+              final embed = audioHandler.youtubeEmbed;
+              if (embed == null) return app;
+              return YouTubeEmbedHost(engine: embed, child: app);
+            },
             home: StreamBuilder<User?>(
               stream: FirebaseAuth.instance.authStateChanges(),
               builder: (context, snapshot) {

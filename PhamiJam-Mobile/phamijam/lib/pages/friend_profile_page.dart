@@ -12,6 +12,7 @@ import 'package:phamijam/services/profile_service.dart';
 import 'package:phamijam/widgets/profile_grid/profile_grid_view.dart';
 import 'package:provider/provider.dart';
 import 'package:phamijam/services/log_service.dart';
+import 'package:phamijam/services/artist_name.dart';
 
 class FriendProfilePage extends StatelessWidget {
   const FriendProfilePage({super.key, required this.uid});
@@ -119,7 +120,7 @@ class _FriendHeader extends StatelessWidget {
               final track = nowPlaying.currentTrack!;
               statusText = track.title.isEmpty
                   ? 'Listening to music'
-                  : 'Listening to ${track.title}${track.artist.isEmpty ? '' : ' · ${track.artist}'}';
+                  : 'Listening to ${track.title}${track.artist.isEmpty ? '' : ' · ${cleanArtistName(track.artist)}'}';
             } else {
               statusText = presence.online ? 'Online' : 'Offline';
             }

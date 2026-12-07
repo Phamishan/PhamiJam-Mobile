@@ -17,6 +17,7 @@ import 'package:phamijam/widgets/swipe_back.dart';
 import 'package:phamijam/widgets/track_tile.dart';
 import 'package:provider/provider.dart';
 import 'package:phamijam/services/log_service.dart';
+import 'package:phamijam/services/artist_name.dart';
 
 String _formatCount(String raw) {
   final value = int.tryParse(raw);
@@ -99,7 +100,9 @@ class _YoutubeChannelPageState extends State<YoutubeChannelPage> {
     final downloads = context.watch<DownloadsProvider>();
     final colorScheme = Theme.of(context).colorScheme;
     final channel = _channel;
-    final displayName = channel?.name ?? widget.channelName;
+    final displayName = cleanArtistName(
+      channel?.name ?? widget.channelName,
+    );
     final subscribers = (channel?.subscriberCount ?? '').isEmpty
         ? ''
         : '${_formatCount(channel!.subscriberCount)} subscribers';

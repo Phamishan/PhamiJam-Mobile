@@ -32,6 +32,7 @@ import 'package:phamijam/widgets/bottom_nav_bar.dart';
 import 'package:phamijam/widgets/listen_along_banner.dart';
 import 'package:phamijam/widgets/mini_player.dart';
 import 'package:phamijam/widgets/remote_session_banner.dart';
+import 'package:phamijam/services/platform_features.dart';
 import 'package:provider/provider.dart';
 
 class AppShell extends StatefulWidget {
@@ -74,7 +75,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       () => context.read<SettingsProvider>().autoplayEnabled,
     );
     _player.bindCrossfade(
-      isEnabled: () => context.read<SettingsProvider>().crossfadeEnabled,
+      isEnabled: () =>
+          crossfadeSupported &&
+          context.read<SettingsProvider>().crossfadeEnabled,
       duration: () => context.read<SettingsProvider>().crossfadeDuration,
     );
     _friends = context.read<FriendsProvider>();
@@ -111,6 +114,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         'sleep timer: ${_player.hasSleepTimer ? 'on' : 'off'}',
         'listen along: ${_player.isListeningAlong}, '
             'remote controlling: ${_player.isRemoteControlling}',
+        'YouTube player: ${_player.isOnYouTubeEmbed ? 'embedded' : 'audio stream'}',
       ].join('\n');
     });
     log.registerSnapshot(

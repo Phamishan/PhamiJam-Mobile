@@ -5,6 +5,7 @@ import 'package:phamijam/pages/artist_page.dart';
 import 'package:phamijam/services/youtube_service.dart';
 import 'package:phamijam/widgets/network_thumbnail.dart';
 import 'package:phamijam/services/log_service.dart';
+import 'package:phamijam/services/artist_name.dart';
 
 class _RecentArtist {
   final String channelId;
@@ -20,7 +21,9 @@ List<_RecentArtist> _distinctArtists(List<Track> tracks, int max) {
     final channelId = track.channelId;
     if (channelId == null || channelId.isEmpty) continue;
     if (!seen.add(channelId)) continue;
-    artists.add(_RecentArtist(channelId: channelId, name: track.artist));
+    artists.add(
+      _RecentArtist(channelId: channelId, name: cleanArtistName(track.artist)),
+    );
     if (artists.length >= max) break;
   }
   return artists;
@@ -111,7 +114,7 @@ class _RecentArtistsRowState extends State<RecentArtistsRow> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    channel?.name ?? artist.name,
+                    cleanArtistName(channel?.name ?? artist.name),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,

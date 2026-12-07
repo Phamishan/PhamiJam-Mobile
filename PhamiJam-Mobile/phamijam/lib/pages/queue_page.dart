@@ -4,6 +4,7 @@ import 'package:phamijam/components/app_flushbar.dart';
 import 'package:phamijam/components/download_action.dart';
 import 'package:phamijam/components/like_action.dart';
 import 'package:phamijam/models/track.dart';
+import 'package:phamijam/services/artist_name.dart';
 import 'package:phamijam/pages/artist_page.dart';
 import 'package:phamijam/pages/now_playing_page.dart';
 import 'package:phamijam/providers/library_provider.dart';
@@ -286,7 +287,7 @@ Widget _buildArtistText(BuildContext context, Track track) {
     artistName: track.artist,
   );
   final artistText = Text(
-    track.artist,
+    cleanArtistName(track.artist),
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
     style: Theme.of(context).textTheme.bodyMedium?.copyWith(

@@ -17,6 +17,8 @@ import 'package:phamijam/widgets/pull_down_to_dismiss.dart';
 import 'package:phamijam/widgets/remote_control_badge.dart';
 import 'package:phamijam/components/sleep_timer_sheet.dart';
 import 'package:phamijam/services/download_service.dart';
+import 'package:phamijam/services/platform_features.dart';
+import 'package:phamijam/services/youtube_embed_engine.dart';
 import 'package:phamijam/services/share_link_service.dart';
 import 'package:phamijam/widgets/scrim_icon_button.dart';
 import 'package:phamijam/widgets/swipe_back.dart';
@@ -70,7 +72,10 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
         final track = player.currentTrack;
         final library = context.watch<LibraryProvider>();
         final colorScheme = Theme.of(context).colorScheme;
+        final embed = player.youtubeEmbed;
+        final showingEmbed = embed != null && player.isOnYouTubeEmbed;
         final showingVideo =
+            !useYouTubeEmbed &&
             !player.isRemoteControlling &&
             player.videoSurfaceHost == VideoSurfaceHost.nowPlaying;
 
@@ -143,13 +148,30 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                                 duration: const Duration(milliseconds: 250),
                                 curve: Curves.easeOut,
                                 child: AspectRatio(
-                                  aspectRatio: showingVideo ? 16 / 9 : 1,
+                                  aspectRatio: showingVideo || showingEmbed
+                                      ? 16 / 9
+                                      : 1,
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(16),
                                     child: Stack(
                                       fit: StackFit.expand,
                                       children: [
-                                        if (showingVideo)
+                                        if (showingEmbed) ...[
+                                          NetworkThumbnail(
+                                            url: track.thumbnailUrl,
+                                            fit: BoxFit.cover,
+                                            iconSize: 40,
+                                          ),
+                                          ValueListenableBuilder<bool>(
+                                            valueListenable: embed.hasVideo,
+                                            builder: (context, hasVideo, _) =>
+                                                hasVideo
+                                                ? YouTubeEmbedSlot(
+                                                    engine: embed,
+                                                  )
+                                                : const SizedBox.shrink(),
+                                          ),
+                                        ] else if (showingVideo)
                                           VideoSurface(player: player)
                                         else
                                           NetworkThumbnail(
@@ -170,7 +192,8 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                                               size: 26,
                                             ),
                                           ),
-                                        if (!player.isRemoteControlling)
+                                        if (!player.isRemoteControlling &&
+                                            !useYouTubeEmbed)
                                           Positioned(
                                             right: 8,
                                             bottom: 8,
@@ -301,7 +324,8 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                                           ),
                                         ),
                                       ),
-                                      if ((track.videoId ?? '').isNotEmpty &&
+                                      if (downloadsSupported &&
+                                          (track.videoId ?? '').isNotEmpty &&
                                           !track.isDriveSourced)
                                         PopupMenuItem(
                                           value: 'download',

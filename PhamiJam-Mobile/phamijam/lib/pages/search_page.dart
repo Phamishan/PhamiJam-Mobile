@@ -24,6 +24,7 @@ import 'package:ytmusicapi_dart/navigation.dart';
 import 'package:ytmusicapi_dart/parsers/browsing.dart';
 import 'package:ytmusicapi_dart/ytmusicapi_dart.dart';
 import 'package:phamijam/services/recent_searches_prefs.dart';
+import 'package:phamijam/services/artist_name.dart';
 
 class SearchPage extends StatefulWidget {
   final String query;
@@ -714,7 +715,7 @@ class _BrowseViewState extends State<_BrowseView> {
         ? artists.first
         : null;
     final artistName = firstArtist is Map
-        ? readYtString(firstArtist['name'], 'Unknown artist')
+        ? cleanArtistName(readYtString(firstArtist['name'], 'Unknown artist'))
         : 'Unknown artist';
     final artistId = firstArtist is Map ? readYtString(firstArtist['id']) : '';
 
@@ -890,7 +891,7 @@ class _NewReleaseCard extends StatelessWidget {
         ? artists.first
         : null;
     final artistName = firstArtist is Map
-        ? readYtString(firstArtist['name'], 'Unknown artist')
+        ? cleanArtistName(readYtString(firstArtist['name'], 'Unknown artist'))
         : 'Unknown artist';
     final subtitle = [artistName, if (year.isNotEmpty) year].join(' · ');
     final thumbnailUrl = ytThumbnailUrl(album);
@@ -1146,7 +1147,7 @@ class _YTMusicResultsViewState extends State<_YTMusicResultsView> {
         ? albumArtists.first
         : null;
     final artistName = firstArtist is Map
-        ? readYtString(firstArtist['name'], 'Unknown artist')
+        ? cleanArtistName(readYtString(firstArtist['name'], 'Unknown artist'))
         : 'Unknown artist';
     final artistId = firstArtist is Map ? readYtString(firstArtist['id']) : '';
 
@@ -1253,7 +1254,9 @@ class _ArtistResultTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = readYtString(artist['artist'], 'Unknown artist');
+    final name = cleanArtistName(
+      readYtString(artist['artist'], 'Unknown artist'),
+    );
     final channelId = readYtString(artist['browseId']);
     final thumbnailUrl = ytThumbnailUrl(artist);
     final onTap = openArtistPageCallback(

@@ -30,6 +30,7 @@ import 'package:phamijam/services/log_service.dart';
 import 'package:phamijam/services/mixed_playlist_service.dart';
 import 'package:phamijam/services/unavailable_songs_service.dart';
 import 'package:phamijam/services/youtube_service.dart';
+import 'package:phamijam/services/platform_features.dart';
 
 enum _PlaylistSort {
   custom,
@@ -1091,7 +1092,8 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                               ),
                                             ),
                                           ],
-                                          if (playlist.tracks.isNotEmpty)
+                                          if (downloadsSupported &&
+                                              playlist.tracks.isNotEmpty)
                                             PopupMenuItem(
                                               value: anyDownloading
                                                   ? 'stop_downloading'

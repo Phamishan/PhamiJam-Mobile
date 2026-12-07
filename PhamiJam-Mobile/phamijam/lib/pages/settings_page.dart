@@ -14,8 +14,10 @@ import 'package:phamijam/pages/jamstats_page.dart';
 import 'package:phamijam/providers/edited_songs_provider.dart';
 import 'package:phamijam/providers/friends_provider.dart';
 import 'package:phamijam/providers/library_provider.dart';
+import 'package:phamijam/providers/player_provider.dart';
 import 'package:phamijam/providers/settings_provider.dart';
 import 'package:phamijam/providers/theme_provider.dart';
+import 'package:phamijam/services/account_deletion_service.dart';
 import 'package:phamijam/services/download_service.dart';
 import 'package:phamijam/services/drive_folder_service.dart';
 import 'package:phamijam/services/google_auth_service.dart';
@@ -25,6 +27,7 @@ import 'package:phamijam/services/log_service.dart';
 import 'package:phamijam/services/presence_service.dart';
 import 'package:phamijam/services/push_notification_service.dart';
 import 'package:phamijam/theme/app_theme.dart';
+import 'package:phamijam/services/platform_features.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -67,6 +70,7 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   bool _signingOut = false;
+  bool _deletingAccount = false;
   String _version = '';
 
   @override
@@ -301,6 +305,76 @@ class _SettingsPageState extends State<SettingsPage> {
     if (confirmed == true) await _signOut();
   }
 
+  Future<void> _confirmAndDeleteAccount() async {
+    Log.i('settings', 'delete account pressed');
+    final colorScheme = Theme.of(context).colorScheme;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete your account?'),
+        content: const Text(
+          'This permanently deletes your PhamiJam account: your profile and '
+          'username, listening history and Jamstats, PhamiJam playlists, '
+          "friends and settings. It can't be undone.\n\n"
+          'Your YouTube playlists and Google Drive files stay in your Google '
+          'account.\n\n'
+          "You'll be asked to sign in once more to confirm.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: colorScheme.error),
+            child: const Text('Delete account'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await _deleteAccount();
+  }
+
+  Future<void> _deleteAccount() async {
+    setState(() => _deletingAccount = true);
+    final player = context.read<PlayerProvider>();
+    final friends = context.read<FriendsProvider>();
+    final library = context.read<LibraryProvider>();
+    try {
+      if (player.isPlaying) await player.togglePlayPause();
+      friends.stop();
+      await AccountDeletionService.deleteAccount();
+    } on AccountDeletionCancelled {
+      Log.i('account', 'account deletion cancelled at sign-in');
+      if (mounted) setState(() => _deletingAccount = false);
+      return;
+    } catch (error) {
+      Log.e('account', 'account deletion failed', error);
+      if (!mounted) return;
+      setState(() => _deletingAccount = false);
+      final message =
+          error is FirebaseAuthException && error.code == 'user-mismatch'
+          ? 'That was a different account. Sign in with the account you '
+                'want to delete.'
+          : "Couldn't delete your account: $error";
+      AppFlushbar.error(context, message);
+      return;
+    }
+
+    await PushNotificationService.clearToken();
+    await GoogleAuthService.signOut();
+    await GoogleDriveAuthService.signOut();
+    library.clearDriveConnection();
+    library.clearMixedPlaylists();
+    if (!mounted) return;
+    final rootContext = Navigator.of(context, rootNavigator: true).context;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    if (rootContext.mounted) {
+      AppFlushbar.success(rootContext, 'Your account was deleted.');
+    }
+  }
+
   Future<void> _submitLog() async {
     Log.i('settings', 'submit log pressed');
     final fullReport = await LogService.instance.buildReport();
@@ -505,17 +579,19 @@ class _SettingsPageState extends State<SettingsPage> {
                 );
               },
             ),
-            const SizedBox(height: 10),
-            Consumer<SettingsProvider>(
-              builder: (context, settings, _) {
-                return _CrossfadeTile(
-                  enabled: settings.crossfadeEnabled,
-                  durationMs: settings.crossfadeDurationMs,
-                  onEnabledChanged: settings.setCrossfadeEnabled,
-                  onDurationChanged: settings.setCrossfadeDurationMs,
-                );
-              },
-            ),
+            if (crossfadeSupported) ...[
+              const SizedBox(height: 10),
+              Consumer<SettingsProvider>(
+                builder: (context, settings, _) {
+                  return _CrossfadeTile(
+                    enabled: settings.crossfadeEnabled,
+                    durationMs: settings.crossfadeDurationMs,
+                    onEnabledChanged: settings.setCrossfadeEnabled,
+                    onDurationChanged: settings.setCrossfadeDurationMs,
+                  );
+                },
+              ),
+            ],
             const SizedBox(height: 28),
             Text('Library', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
@@ -559,22 +635,24 @@ class _SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: 28),
             Text('Storage', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
-            Consumer<DownloadsProvider>(
-              builder: (context, downloads, _) {
-                return _SettingsTile(
-                  icon: Icons.download_done_rounded,
-                  title: 'Downloaded Songs',
-                  subtitle:
-                      '${downloads.totalTracks} songs · '
-                      '${formatDownloadSize(downloads.totalSizeBytes)}',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const DownloadsPage()),
-                  ),
-                  color: colorScheme.onSurface,
-                );
-              },
-            ),
-            const SizedBox(height: 10),
+            if (downloadsSupported) ...[
+              Consumer<DownloadsProvider>(
+                builder: (context, downloads, _) {
+                  return _SettingsTile(
+                    icon: Icons.download_done_rounded,
+                    title: 'Downloaded Songs',
+                    subtitle:
+                        '${downloads.totalTracks} songs · '
+                        '${formatDownloadSize(downloads.totalSizeBytes)}',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const DownloadsPage()),
+                    ),
+                    color: colorScheme.onSurface,
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+            ],
             Consumer<EditedSongsProvider>(
               builder: (context, editedSongs, _) {
                 return _SettingsTile(
@@ -637,6 +715,18 @@ class _SettingsPageState extends State<SettingsPage> {
               title: _signingOut ? 'Signing out...' : 'Sign out',
               subtitle: 'Sign out of PhamiJam on this device',
               onTap: _signingOut ? null : _confirmAndSignOut,
+              color: colorScheme.error,
+            ),
+            const SizedBox(height: 10),
+            _SettingsTile(
+              icon: Icons.delete_forever_rounded,
+              title: _deletingAccount
+                  ? 'Deleting account...'
+                  : 'Delete account',
+              subtitle: 'Permanently delete your PhamiJam account and data',
+              onTap: _deletingAccount || _signingOut
+                  ? null
+                  : _confirmAndDeleteAccount,
               color: colorScheme.error,
             ),
           ],

@@ -6,6 +6,7 @@ import 'package:phamijam/services/lyrics_service.dart';
 import 'package:phamijam/widgets/network_thumbnail.dart';
 import 'package:provider/provider.dart';
 import 'package:phamijam/services/log_service.dart';
+import 'package:phamijam/services/artist_name.dart';
 
 class LyricsPage extends StatefulWidget {
   const LyricsPage({super.key});
@@ -92,7 +93,7 @@ class _LyricsPageState extends State<LyricsPage> {
       final lyrics = await LyricsService.fetchFor(
         videoId,
         title: track?.title,
-        artist: track?.artist,
+        artist: track == null ? null : cleanArtistName(track.artist),
         durationSeconds: (track != null && track.duration > Duration.zero)
             ? track.duration.inSeconds
             : null,
@@ -226,7 +227,7 @@ class _LyricsPageState extends State<LyricsPage> {
                                   ).textTheme.titleMedium,
                                 ),
                                 Text(
-                                  track.artist,
+                                  cleanArtistName(track.artist),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context).textTheme.bodyMedium,

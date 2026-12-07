@@ -8,6 +8,7 @@ import 'package:phamijam/services/friend_activity_service.dart';
 import 'package:phamijam/widgets/network_thumbnail.dart';
 import 'package:provider/provider.dart';
 import 'package:phamijam/services/log_service.dart';
+import 'package:phamijam/services/artist_name.dart';
 
 class FriendActivityPage extends StatefulWidget {
   const FriendActivityPage({super.key});
@@ -158,7 +159,7 @@ class _FriendActivityTile extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        '${event.title}${event.artist.isEmpty ? '' : ' · ${event.artist}'}',
+        '${event.title}${event.artist.isEmpty ? '' : ' · ${cleanArtistName(event.artist)}'}',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.bodyMedium,

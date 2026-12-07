@@ -4,6 +4,7 @@ import 'package:phamijam/models/track.dart';
 import 'package:phamijam/services/listening_history_service.dart';
 import 'package:phamijam/services/wrapped_stats.dart';
 import 'package:phamijam/services/log_service.dart';
+import 'package:phamijam/services/artist_name.dart';
 
 const String _appGroupId = 'group.phamishan.phamijam.widget';
 
@@ -127,7 +128,7 @@ class JamstatsWidgetService {
       );
       await HomeWidget.saveWidgetData<String>(
         _nowPlayingArtistKey,
-        track?.artist ?? '',
+        cleanArtistName(track?.artist ?? ''),
       );
       await HomeWidget.saveWidgetData<String>(
         _nowPlayingLabelKey,
