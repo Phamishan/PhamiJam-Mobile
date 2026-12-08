@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:phamijam/services/haptics.dart';
 import 'package:flutter/material.dart';
 import 'package:phamijam/components/app_flushbar.dart';
 import 'package:phamijam/models/playlist.dart';
@@ -195,6 +196,7 @@ class _AddToPlaylistSheetState extends State<_AddToPlaylistSheet> {
     if (failures.isEmpty && !addedAnything) {
       AppFlushbar.info(context, 'Nothing added - already in the playlist.');
     } else if (failures.isEmpty) {
+      Haptics.confirm();
       final destination = targets.length == 1
           ? 'to ${targets.first.title}'
           : 'to ${targets.length} playlists';

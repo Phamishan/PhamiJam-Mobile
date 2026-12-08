@@ -17,8 +17,6 @@ import 'package:phamijam/services/playback_session_sync_service.dart';
 import 'package:phamijam/services/playback_state_service.dart';
 import 'package:phamijam/services/autoplay_service.dart';
 import 'package:phamijam/services/crossfade_controller.dart';
-import 'package:phamijam/services/platform_features.dart';
-import 'package:phamijam/services/youtube_embed_engine.dart';
 import 'package:phamijam/services/skip_tracking_service.dart';
 import 'package:ytmusicapi_dart/ytmusicapi_dart.dart';
 import 'package:phamijam/services/unavailable_songs_service.dart';
@@ -36,19 +34,23 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     _audioHandler.onNextRequested = next;
     _audioHandler.onPreviousRequested = previous;
     _audioHandler.onStopRequested = dismissPlayback;
-    _playerStateSub = _audioHandler.output.playerStateStream.listen(
+    _playerStateSub = _audioHandler.player.playerStateStream.listen(
       _handlePlayerStateChange,
     );
-    _positionSub = _audioHandler.output.positionStream.listen((pos) {
+    _positionSub = _audioHandler.player.positionStream.listen((pos) {
       notifyListeners();
       _checkNearEndFallback(pos);
       _checkCrossfadeTrigger(pos);
     });
-    _durationSub = _audioHandler.output.durationStream.listen((liveDuration) {
+    _durationSub = _audioHandler.player.durationStream.listen((liveDuration) {
       notifyListeners();
       _maybeCacheDriveDuration(liveDuration);
     });
-    _errorSub = _audioHandler.output.errorStream.listen(_handleStreamError);
+    _errorSub = _audioHandler.player.playbackEventStream.listen(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) =>
+          _handleStreamError(error),
+    );
     _remoteSessionSub = PlaybackSessionSyncService.watchOtherSession().listen((
       session,
     ) {
@@ -74,7 +76,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
   StreamSubscription<PlayerState>? _playerStateSub;
   StreamSubscription<Duration>? _positionSub;
   StreamSubscription<Duration?>? _durationSub;
-  StreamSubscription<Object>? _errorSub;
+  StreamSubscription<PlaybackEvent>? _errorSub;
   StreamSubscription<RemoteSession?>? _remoteSessionSub;
   StreamSubscription<List<RemoteCommand>>? _incomingCommandsSub;
   Timer? _sessionHeartbeat;
@@ -197,7 +199,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     final saved = await PlaybackStateService.loadVolume();
     if (saved == null) return;
     _volume = saved.clamp(0.0, 1.0);
-    await _audioHandler.output.setVolume(_volume);
+    await _audioHandler.player.setVolume(_volume);
     notifyListeners();
   }
 
@@ -345,7 +347,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (track == null) return;
     final trackDuration = _trimEnd ?? duration;
     if (trackDuration <= Duration.zero) return;
-    if (!_loaded || !_audioHandler.output.playing) return;
+    if (!_loaded || !_audioHandler.player.playing) return;
     if (pos < trackDuration - const Duration(milliseconds: 700)) return;
     _handleTrackEnded();
   }
@@ -363,7 +365,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       Log.i('player', 'sleep timer (end of track) paused playback');
       _pauseAtTrackEndScheduled = false;
       _exitListenAlongIfActive();
-      _audioHandler.output.pause();
+      _audioHandler.player.pause();
       notifyListeners();
       return;
     }
@@ -394,7 +396,6 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (_listenAlongFriendUid != null) return;
     if (_repeatMode == PlayerRepeatMode.one) return;
     if (_pauseAtTrackEndScheduled) return;
-    if (!crossfadeSupported) return;
     if (_crossfadeEnabledLookup?.call() != true) return;
     if (_crossfadeAttemptedForTrackId == _currentTrack?.id) return;
 
@@ -408,7 +409,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     final trackDuration = _trimEnd ?? duration;
     if (trackDuration <= Duration.zero) return;
     if (trackDuration <= crossfadeDuration + _crossfadeLeadIn) return;
-    if (!_loaded || !_audioHandler.output.playing) return;
+    if (!_loaded || !_audioHandler.player.playing) return;
     if (pos <= Duration.zero) return;
     final remaining = trackDuration - pos;
     if (remaining > crossfadeDuration + _crossfadeLeadIn) return;
@@ -474,7 +475,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       },
       setMainVolume: (volume) async {
         try {
-          await _audioHandler.output.setVolume(volume);
+          await _audioHandler.player.setVolume(volume);
         } catch (_) {}
       },
       onHandoff: (fadePlayer, crossRamp) async {
@@ -556,7 +557,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       _sleepTimer = null;
       _sleepTimerEndsAt = null;
       _exitListenAlongIfActive();
-      _audioHandler.output.pause();
+      _audioHandler.player.pause();
       notifyListeners();
     });
     notifyListeners();
@@ -683,7 +684,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       final drift = (target - position).abs();
       if (drift > const Duration(seconds: 3)) {
         Log.i('listenalong', 'drifted ${drift.inSeconds}s, re-syncing');
-        _audioHandler.output.seek(target);
+        _audioHandler.player.seek(target);
       }
     }
 
@@ -731,7 +732,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     Log.i('remote', 'now controlling another device');
     _crossfade.cancel();
     if (_currentTrack != null) {
-      await _audioHandler.output.pause();
+      await _audioHandler.player.pause();
     }
     _isRemoteControlling = true;
     notifyListeners();
@@ -790,10 +791,10 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       await PlaybackSessionSyncService.ackCommand(command.id);
       switch (command.type) {
         case RemoteCommandType.play:
-          if (!_audioHandler.output.playing) await _localTogglePlayPause();
+          if (!_audioHandler.player.playing) await _localTogglePlayPause();
           break;
         case RemoteCommandType.pause:
-          if (_audioHandler.output.playing) await _localTogglePlayPause();
+          if (_audioHandler.player.playing) await _localTogglePlayPause();
           break;
         case RemoteCommandType.next:
           await _localNext();
@@ -830,7 +831,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       _isRemoteControlling ? _remoteSession?.currentTrack : _currentTrack;
   bool get isPlaying => _isRemoteControlling
       ? (_remoteSession?.isPlaying ?? false)
-      : _audioHandler.output.playing;
+      : _audioHandler.player.playing;
   bool get shuffle =>
       _isRemoteControlling ? (_remoteSession?.shuffle ?? false) : _shuffle;
   PlayerRepeatMode get repeatMode {
@@ -845,7 +846,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       _isRemoteControlling ? (_remoteSession?.volume ?? _volume) : _volume;
   Duration get position => _isRemoteControlling
       ? (_remoteSession?.position ?? Duration.zero)
-      : (_loaded ? _audioHandler.output.position : _pendingResumePosition);
+      : (_loaded ? _audioHandler.player.position : _pendingResumePosition);
   Duration get duration {
     if (_isRemoteControlling) {
       return _remoteSession?.currentTrack?.duration ??
@@ -856,7 +857,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (known > Duration.zero && !(_currentTrack?.isDriveSourced ?? false)) {
       return known;
     }
-    final live = _loaded ? _audioHandler.output.duration : null;
+    final live = _loaded ? _audioHandler.player.duration : null;
     if (live != null && live > Duration.zero) return live;
     return known;
   }
@@ -881,11 +882,6 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       : _currentTrack != null;
   bool get isLoadingTrack => _isRemoteControlling ? false : _isLoadingTrack;
   VideoSurfaceHost get videoSurfaceHost => _videoSurfaceHost;
-
-  YouTubeEmbedEngine? get youtubeEmbed => _audioHandler.youtubeEmbed;
-
-  bool get isOnYouTubeEmbed =>
-      !_isRemoteControlling && _loaded && _audioHandler.output.usingEmbed;
 
   Future<List<Uri>> videoOnlyUrlsForCurrentTrack() {
     final track = _currentTrack;
@@ -939,7 +935,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     );
     try {
       await _audioHandler.loadTrack(track, startAt: effectiveStartAt);
-      await _audioHandler.output.setVolume(_volume);
+      await _audioHandler.player.setVolume(_volume);
       Log.i(
         'player',
         'loaded ${_desc(track)} in ${loadStopwatch.elapsedMilliseconds} ms '
@@ -994,11 +990,11 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       await loading;
       if (_audioHandler.loadRequestId != requestId) return true;
 
-      await _audioHandler.output.setVolume(0);
-      await _audioHandler.output.seek(
+      await _audioHandler.player.setVolume(0);
+      await _audioHandler.player.seek(
         _clampToTrim(fadePlayer.position + const Duration(milliseconds: 120)),
       );
-      unawaited(_audioHandler.output.play());
+      unawaited(_audioHandler.player.play());
       await crossRamp();
       _prefetchUpcomingTracks();
       _pushSessionIfHosting();
@@ -1204,12 +1200,12 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       await _resumeRestoredTrack();
       return;
     }
-    if (_audioHandler.output.playing) {
+    if (_audioHandler.player.playing) {
       Log.i('player', 'pause');
-      await _audioHandler.output.pause();
+      await _audioHandler.player.pause();
     } else {
       Log.i('player', 'play');
-      unawaited(_audioHandler.output.play());
+      unawaited(_audioHandler.player.play());
     }
     _pushSessionIfHosting();
     _pushNowPlayingIfActive();
@@ -1407,7 +1403,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     _exitListenAlongIfActive();
     unawaited(ListenAlongService.clearNowPlaying());
     _finalizeActivePlay();
-    await _audioHandler.output.stop();
+    await _audioHandler.player.stop();
     _currentTrack = null;
     _queue = [];
     _originalQueue = [];
@@ -1485,7 +1481,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   void _localSetVolume(double value) {
     _volume = value.clamp(0.0, 1.0);
-    _audioHandler.output.setVolume(_volume);
+    _audioHandler.player.setVolume(_volume);
     notifyListeners();
     PlaybackStateService.saveVolume(_volume);
     _pushSessionIfHosting();
@@ -1497,7 +1493,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     _exitListenAlongIfActive();
     final clamped = _clampToTrim(position);
     Log.i('player', 'seek to ${clamped.inSeconds}s');
-    _audioHandler.output.seek(clamped);
+    _audioHandler.player.seek(clamped);
     if (!_loaded) _pendingResumePosition = clamped;
   }
 

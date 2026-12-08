@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/motion.dart';
+import 'package:phamijam/widgets/loading_skeletons.dart';
 import 'package:phamijam/components/app_flushbar.dart';
 import 'package:phamijam/components/create_playlist_sheet.dart';
 import 'package:phamijam/components/playlist_pin_action.dart';
@@ -129,11 +131,7 @@ class _LibraryPageState extends State<LibraryPage> {
           const SizedBox(height: 20),
           Expanded(
             child: library.isLoading
-                ? Center(
-                    child: CircularProgressIndicator(
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  )
+                ? const PlaylistCardsSkeleton(count: 6, crossAxisCount: 2)
                 : library.errorMessage != null &&
                       library.userPlaylists.isEmpty &&
                       library.likedSongs.isEmpty
@@ -146,7 +144,12 @@ class _LibraryPageState extends State<LibraryPage> {
                         ? 'Connect Google Account'
                         : 'Try again',
                   )
-                : _buildContent(context, library, savedPlaylists, settings),
+                : _buildContent(
+                    context,
+                    library,
+                    savedPlaylists,
+                    settings,
+                  ).appear(context),
           ),
         ],
       ),

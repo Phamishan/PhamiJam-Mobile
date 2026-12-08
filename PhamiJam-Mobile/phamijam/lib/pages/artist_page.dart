@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/loading_skeletons.dart';
 import 'package:phamijam/components/add_to_playlist_sheet.dart';
 import 'package:phamijam/components/download_action.dart';
 import 'package:phamijam/components/like_action.dart';
@@ -605,10 +606,7 @@ class _ArtistPageState extends State<ArtistPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
                 child: _loading
-                    ? const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 40),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
+                    ? const TrackListSkeleton(count: 6)
                     : _error != null
                     ? Padding(
                         padding: const EdgeInsets.symmetric(vertical: 24),

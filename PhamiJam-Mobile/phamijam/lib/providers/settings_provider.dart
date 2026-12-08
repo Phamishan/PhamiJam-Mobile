@@ -15,6 +15,18 @@ const String _autoplayEnabledKey = 'phamijam.autoplay_enabled';
 const String _crossfadeEnabledKey = 'phamijam.crossfade_enabled';
 const String _crossfadeDurationMsKey = 'phamijam.crossfade_duration_ms';
 const String _showActivityEnabledKey = 'phamijam.show_activity_enabled';
+const String _videoQualityKey = 'phamijam.video_quality';
+const String _artworkColorsKey = 'phamijam.artwork_colors';
+
+enum VideoQuality {
+  standard,
+  high;
+
+  static VideoQuality fromName(String? name) => VideoQuality.values.firstWhere(
+    (e) => e.name == name,
+    orElse: () => standard,
+  );
+}
 
 enum SearchEngine {
   youtubeMusic,
@@ -35,7 +47,10 @@ class SettingsProvider extends ChangeNotifier {
   bool _crossfadeEnabled = false;
   int _crossfadeDurationMs = 4000;
   bool _showActivityEnabled = true;
-
+  VideoQuality _videoQuality = VideoQuality.standard;
+  bool _artworkColors = true;
+  VideoQuality get videoQuality => _videoQuality;
+  bool get artworkColors => _artworkColors;
   bool get miniPlayerSwipeToDismiss => _miniPlayerSwipeToDismiss;
   bool get suggestRemovingSkippedSongs => _suggestRemovingSkippedSongs;
   SearchEngine get searchEngine => _searchEngine;
@@ -83,7 +98,27 @@ class SettingsProvider extends ChangeNotifier {
     if (savedShowActivity != null) {
       _showActivityEnabled = savedShowActivity;
     }
+    _videoQuality = VideoQuality.fromName(prefs.getString(_videoQualityKey));
+    _artworkColors = prefs.getBool(_artworkColorsKey) ?? true;
     notifyListeners();
+  }
+
+  Future<void> setVideoQuality(VideoQuality value) async {
+    if (value == _videoQuality) return;
+    Log.i('settings', 'video quality -> ${value.name}');
+    _videoQuality = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_videoQualityKey, value.name);
+  }
+
+  Future<void> setArtworkColors(bool value) async {
+    if (value == _artworkColors) return;
+    Log.i('settings', 'artwork colors -> $value');
+    _artworkColors = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_artworkColorsKey, value);
   }
 
   Future<void> setMiniPlayerSwipeToDismiss(bool value) async {

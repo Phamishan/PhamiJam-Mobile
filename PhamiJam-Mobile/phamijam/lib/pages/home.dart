@@ -12,6 +12,8 @@ import 'package:phamijam/providers/player_provider.dart';
 import 'package:phamijam/providers/settings_provider.dart';
 import 'package:phamijam/services/download_service.dart';
 import 'package:phamijam/services/share_link_service.dart';
+import 'package:phamijam/widgets/loading_skeletons.dart';
+import 'package:phamijam/widgets/motion.dart';
 import 'package:phamijam/widgets/playlist_card.dart';
 import 'package:phamijam/widgets/recent_artists_row.dart';
 import 'package:phamijam/widgets/recent_track_card.dart';
@@ -76,15 +78,24 @@ class HomePage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 20),
-            QuickAccessRow(onOpenPlaylist: onOpenPlaylist),
+            QuickAccessRow(onOpenPlaylist: onOpenPlaylist).appear(context),
             if (library.recentlyPlayed.isNotEmpty) ...[
               SectionHeader(title: 'Recently Played Artists'),
-              RecentArtistsRow(tracks: library.recentlyPlayed),
+              RecentArtistsRow(
+                tracks: library.recentlyPlayed,
+              ).appear(context, index: 1),
               const SizedBox(height: 24),
+            ],
+            if (visiblePlaylists.isEmpty && library.isLoading) ...[
+              SectionHeader(title: 'Your Playlists'),
+              const PlaylistCardsSkeleton(),
             ],
             if (visiblePlaylists.isNotEmpty) ...[
               SectionHeader(title: 'Your Playlists', onSeeAll: onOpenLibrary),
-              _PlaylistRow(playlists: visiblePlaylists, onOpen: onOpenPlaylist),
+              _PlaylistRow(
+                playlists: visiblePlaylists,
+                onOpen: onOpenPlaylist,
+              ).appear(context, index: 2),
             ],
             if (library.recentlyPlayed.isNotEmpty) ...[
               const SizedBox(height: 32),
@@ -127,7 +138,7 @@ class HomePage extends StatelessWidget {
                     },
                   ),
                 ),
-              ),
+              ).appear(context, index: 3),
             ],
             const SizedBox(height: 24),
           ],

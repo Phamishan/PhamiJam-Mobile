@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/loading_skeletons.dart';
 import 'package:phamijam/components/app_flushbar.dart';
 import 'package:phamijam/models/friend_activity_item.dart';
 import 'package:phamijam/pages/friend_profile_page.dart';
@@ -75,7 +76,10 @@ class _FriendActivityPageState extends State<FriendActivityPage> {
 
   Widget _buildBody(ColorScheme colorScheme) {
     if (_loading && _items == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const TrackListSkeleton(
+        scrollable: true,
+        padding: EdgeInsets.all(16),
+      );
     }
     if (_error != null) {
       return ListView(

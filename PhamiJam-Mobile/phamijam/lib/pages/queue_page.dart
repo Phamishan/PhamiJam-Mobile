@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phamijam/services/haptics.dart';
 import 'package:phamijam/components/add_to_playlist_sheet.dart';
 import 'package:phamijam/components/app_flushbar.dart';
 import 'package:phamijam/components/download_action.dart';
@@ -127,6 +128,7 @@ class QueuePage extends StatelessWidget {
                                   physics: const NeverScrollableScrollPhysics(),
                                   buildDefaultDragHandles: false,
                                   itemCount: upNext.length,
+                                  onReorderStart: (_) => Haptics.tap(),
                                   onReorderItem: (oldIndex, newIndex) {
                                     player.reorderQueue(
                                       currentIndex + 1 + oldIndex,

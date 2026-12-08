@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:phamijam/providers/player_provider.dart';
 import 'package:phamijam/widgets/scrim_icon_button.dart';
-import 'package:phamijam/widgets/video_surface.dart';
+import 'package:phamijam/widgets/track_video_view.dart';
 import 'package:phamijam/widgets/volume_control.dart';
 import 'package:provider/provider.dart';
 
@@ -98,7 +98,7 @@ class _FullscreenVideoPageState extends State<FullscreenVideoPage> {
                 Center(
                   child: AspectRatio(
                     aspectRatio: 16 / 9,
-                    child: VideoSurface(player: player),
+                    child: TrackVideoView(player: player),
                   ),
                 ),
               IgnorePointer(

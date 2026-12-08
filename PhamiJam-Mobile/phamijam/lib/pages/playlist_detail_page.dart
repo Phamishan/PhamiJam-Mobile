@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:phamijam/widgets/loading_skeletons.dart';
+import 'package:phamijam/services/haptics.dart';
 import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
@@ -30,7 +32,6 @@ import 'package:phamijam/services/log_service.dart';
 import 'package:phamijam/services/mixed_playlist_service.dart';
 import 'package:phamijam/services/unavailable_songs_service.dart';
 import 'package:phamijam/services/youtube_service.dart';
-import 'package:phamijam/services/platform_features.dart';
 
 enum _PlaylistSort {
   custom,
@@ -1092,8 +1093,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                               ),
                                             ),
                                           ],
-                                          if (downloadsSupported &&
-                                              playlist.tracks.isNotEmpty)
+                                          if (playlist.tracks.isNotEmpty)
                                             PopupMenuItem(
                                               value: anyDownloading
                                                   ? 'stop_downloading'
@@ -1308,10 +1308,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
                   child: _loadingTracks
-                      ? const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 40),
-                          child: Center(child: CircularProgressIndicator()),
-                        )
+                      ? const TrackListSkeleton()
                       : _loadError != null
                       ? Padding(
                           padding: const EdgeInsets.symmetric(vertical: 24),
@@ -1444,6 +1441,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                     ? SliverReorderableList(
                         itemCount: filteredTracks.length,
                         onReorderItem: _reorder,
+                        onReorderStart: (_) => Haptics.tap(),
                         proxyDecorator: (child, index, animation) =>
                             Material(color: Colors.transparent, child: child),
                         itemBuilder: (context, i) => KeyedSubtree(

@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:phamijam/services/thumbnail_url.dart';
 
 class NetworkThumbnail extends StatelessWidget {
   final String url;
@@ -8,6 +9,7 @@ class NetworkThumbnail extends StatelessWidget {
   final BoxFit fit;
   final BorderRadius? borderRadius;
   final double iconSize;
+  final int? hiResSize;
 
   const NetworkThumbnail({
     super.key,
@@ -17,6 +19,7 @@ class NetworkThumbnail extends StatelessWidget {
     this.fit = BoxFit.cover,
     this.borderRadius,
     this.iconSize = 20,
+    this.hiResSize,
   });
 
   @override
@@ -34,17 +37,23 @@ class NetworkThumbnail extends StatelessWidget {
       ),
     );
 
+    Widget network(String imageUrl, Widget onError) => CachedNetworkImage(
+      imageUrl: imageUrl,
+      width: width,
+      height: height,
+      fit: fit,
+      placeholder: (context, _) => placeholder,
+      errorWidget: (context, _, _) => onError,
+      fadeInDuration: const Duration(milliseconds: 150),
+    );
+
+    final size = hiResSize;
+    final sharpUrl = size == null ? url : hiResThumbnail(url, size: size);
     Widget image = url.isEmpty
         ? placeholder
-        : CachedNetworkImage(
-            imageUrl: url,
-            width: width,
-            height: height,
-            fit: fit,
-            placeholder: (context, url) => placeholder,
-            errorWidget: (context, url, error) => placeholder,
-            fadeInDuration: const Duration(milliseconds: 150),
-          );
+        : sharpUrl == url
+        ? network(url, placeholder)
+        : network(sharpUrl, network(url, placeholder));
 
     if (borderRadius != null) {
       image = ClipRRect(borderRadius: borderRadius!, child: image);

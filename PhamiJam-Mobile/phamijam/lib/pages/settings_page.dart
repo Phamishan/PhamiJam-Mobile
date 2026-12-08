@@ -27,7 +27,6 @@ import 'package:phamijam/services/log_service.dart';
 import 'package:phamijam/services/presence_service.dart';
 import 'package:phamijam/services/push_notification_service.dart';
 import 'package:phamijam/theme/app_theme.dart';
-import 'package:phamijam/services/platform_features.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -270,6 +269,62 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  static String _videoQualityLabel(VideoQuality quality) {
+    switch (quality) {
+      case VideoQuality.standard:
+        return 'Standard (360p)';
+      case VideoQuality.high:
+        return "High (YouTube's player, up to 1080p)";
+    }
+  }
+
+  Future<void> _pickVideoQuality(SettingsProvider settings) async {
+    final picked = await showDialog<VideoQuality>(
+      context: context,
+      builder: (dialogContext) {
+        Widget option(VideoQuality quality, String description) {
+          final selected = settings.videoQuality == quality;
+          return ListTile(
+            leading: Icon(
+              selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_unchecked_rounded,
+            ),
+            title: Text(_videoQualityLabel(quality)),
+            subtitle: Text(description),
+            onTap: () => Navigator.of(dialogContext).pop(quality),
+          );
+        }
+
+        return AlertDialog(
+          title: const Text('Video quality'),
+          contentPadding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              option(
+                VideoQuality.standard,
+                "PhamiJam's own video player. Works for every video.",
+              ),
+              option(
+                VideoQuality.high,
+                "Sharper video from YouTube's player. Some videos can't be "
+                'shown there; those use standard quality instead.',
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+          ],
+        );
+      },
+    );
+    if (picked != null) await settings.setVideoQuality(picked);
+  }
+
   Future<void> _connectDriveFolder() async {
     final library = context.read<LibraryProvider>();
     final connected = await Navigator.of(context).push<bool>(
@@ -498,6 +553,19 @@ class _SettingsPageState extends State<SettingsPage> {
             Text('Accent color', style: Theme.of(context).textTheme.bodyLarge),
             const SizedBox(height: 10),
             _buildAccentColorPicker(colorScheme),
+            const SizedBox(height: 16),
+            Consumer<SettingsProvider>(
+              builder: (context, settings, _) {
+                return _SettingsSwitchTile(
+                  icon: Icons.palette_rounded,
+                  title: 'Colors from album art',
+                  subtitle:
+                      'Now Playing takes its colors from the song’s cover',
+                  value: settings.artworkColors,
+                  onChanged: settings.setArtworkColors,
+                );
+              },
+            ),
             const SizedBox(height: 28),
             Text(
               'Search & Artists',
@@ -579,19 +647,29 @@ class _SettingsPageState extends State<SettingsPage> {
                 );
               },
             ),
-            if (crossfadeSupported) ...[
-              const SizedBox(height: 10),
-              Consumer<SettingsProvider>(
-                builder: (context, settings, _) {
-                  return _CrossfadeTile(
-                    enabled: settings.crossfadeEnabled,
-                    durationMs: settings.crossfadeDurationMs,
-                    onEnabledChanged: settings.setCrossfadeEnabled,
-                    onDurationChanged: settings.setCrossfadeDurationMs,
-                  );
-                },
-              ),
-            ],
+            const SizedBox(height: 10),
+            Consumer<SettingsProvider>(
+              builder: (context, settings, _) {
+                return _CrossfadeTile(
+                  enabled: settings.crossfadeEnabled,
+                  durationMs: settings.crossfadeDurationMs,
+                  onEnabledChanged: settings.setCrossfadeEnabled,
+                  onDurationChanged: settings.setCrossfadeDurationMs,
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+            Consumer<SettingsProvider>(
+              builder: (context, settings, _) {
+                return _SettingsTile(
+                  icon: Icons.ondemand_video_rounded,
+                  title: 'Video quality',
+                  subtitle: _videoQualityLabel(settings.videoQuality),
+                  onTap: () => _pickVideoQuality(settings),
+                  color: colorScheme.onSurface,
+                );
+              },
+            ),
             const SizedBox(height: 28),
             Text('Library', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
@@ -635,24 +713,22 @@ class _SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: 28),
             Text('Storage', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
-            if (downloadsSupported) ...[
-              Consumer<DownloadsProvider>(
-                builder: (context, downloads, _) {
-                  return _SettingsTile(
-                    icon: Icons.download_done_rounded,
-                    title: 'Downloaded Songs',
-                    subtitle:
-                        '${downloads.totalTracks} songs · '
-                        '${formatDownloadSize(downloads.totalSizeBytes)}',
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const DownloadsPage()),
-                    ),
-                    color: colorScheme.onSurface,
-                  );
-                },
-              ),
-              const SizedBox(height: 10),
-            ],
+            Consumer<DownloadsProvider>(
+              builder: (context, downloads, _) {
+                return _SettingsTile(
+                  icon: Icons.download_done_rounded,
+                  title: 'Downloaded Songs',
+                  subtitle:
+                      '${downloads.totalTracks} songs · '
+                      '${formatDownloadSize(downloads.totalSizeBytes)}',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const DownloadsPage()),
+                  ),
+                  color: colorScheme.onSurface,
+                );
+              },
+            ),
+            const SizedBox(height: 10),
             Consumer<EditedSongsProvider>(
               builder: (context, editedSongs, _) {
                 return _SettingsTile(

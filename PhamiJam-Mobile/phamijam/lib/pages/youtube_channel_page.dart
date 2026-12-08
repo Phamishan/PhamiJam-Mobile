@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/loading_skeletons.dart';
 import 'package:phamijam/components/add_to_playlist_sheet.dart';
 import 'package:phamijam/components/download_action.dart';
 import 'package:phamijam/components/like_action.dart';
@@ -291,9 +292,8 @@ class _YoutubeChannelPageState extends State<YoutubeChannelPage> {
             ),
             if (_loading)
               const SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: CircularProgressIndicator()),
+                child: TrackListSkeleton(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 ),
               )
             else if (_error != null)

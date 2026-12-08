@@ -175,6 +175,11 @@
   - Added a way to delete your account in Settings
   - Fixed "- Topic" and "VEVO" still showing in some places
   - Fixed shared playlist links
+- 1.2.9 - 08/12/2026
+  - Added a video quality setting
+  - Added "Colors from album art"
+  - Added animations & vibrations
+  - Fixed the music video not showing
 
 ## Screenshots:
 

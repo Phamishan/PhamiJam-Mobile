@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/loading_skeletons.dart';
 import 'package:phamijam/components/add_to_playlist_sheet.dart';
 import 'package:phamijam/components/download_action.dart';
 import 'package:phamijam/components/like_action.dart';
@@ -248,6 +249,7 @@ class _AlbumDetailsPageState extends State<AlbumDetailsPage> {
                       url: thumbnailUrl,
                       width: 96,
                       height: 96,
+                      hiResSize: 400,
                       borderRadius: BorderRadius.circular(12),
                       iconSize: 32,
                     ),
@@ -360,10 +362,7 @@ class _AlbumDetailsPageState extends State<AlbumDetailsPage> {
                 ),
                 const SizedBox(height: 8),
                 if (_loading)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 40),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
+                  const TrackListSkeleton()
                 else if (_error != null)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 24),

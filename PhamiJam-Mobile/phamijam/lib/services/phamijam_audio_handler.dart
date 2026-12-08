@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
-import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:phamijam/models/track.dart';
@@ -9,20 +8,15 @@ import 'package:phamijam/services/audio_stream_resolver.dart';
 import 'package:phamijam/services/google_drive_service.dart';
 import 'package:phamijam/services/log_service.dart';
 import 'package:phamijam/services/artist_name.dart';
-import 'package:phamijam/services/playback_output.dart';
-import 'package:phamijam/services/youtube_embed_engine.dart';
 
 class PhamiJamAudioHandler extends BaseAudioHandler {
-  PhamiJamAudioHandler({AudioStreamResolver? resolver, this.youtubeEmbed})
+  PhamiJamAudioHandler({AudioStreamResolver? resolver})
     : _resolver = resolver ?? AudioStreamResolver() {
-    output = PlaybackOutput(player, youtubeEmbed);
     _wirePlayerStreams();
   }
 
   final AudioStreamResolver _resolver;
   final AudioPlayer player = AudioPlayer();
-  final YouTubeEmbedEngine? youtubeEmbed;
-  late final PlaybackOutput output;
 
   static const Map<String, String> _youtubeHttpHeaders = {
     'User-Agent':
@@ -39,24 +33,16 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
   String? Function(String videoId)? resolveLocalPath;
   StreamSubscription<PlayerState>? _playerStateSub;
   StreamSubscription<PlaybackEvent>? _eventSub;
-  StreamSubscription<Duration?>? _durationSub;
   int _loadRequestId = 0;
   int get loadRequestId => _loadRequestId;
 
   void _wirePlayerStreams() {
-    _playerStateSub = output.playerStateStream.listen((state) {
+    _playerStateSub = player.playerStateStream.listen((state) {
       _pushPlaybackState(
         playing: state.playing,
         processingState: _mapProcessingState(state.processingState),
-        position: output.position,
+        position: player.position,
       );
-    });
-
-    _durationSub = output.durationStream.listen((value) {
-      final item = mediaItem.value;
-      if (!output.usingEmbed || item == null || value == null) return;
-      if (value <= Duration.zero || item.duration == value) return;
-      mediaItem.add(item.copyWith(duration: value));
     });
 
     _eventSub = player.playbackEventStream.listen(
@@ -89,8 +75,8 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
         processingState: processingState,
         playing: playing,
         updatePosition: position,
-        bufferedPosition: output.bufferedPosition,
-        speed: output.speed,
+        bufferedPosition: player.bufferedPosition,
+        speed: player.speed,
       ),
     );
   }
@@ -138,7 +124,6 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
     if (videoId.startsWith(driveTrackIdPrefix)) {
       final fileId = videoId.substring(driveTrackIdPrefix.length);
       Log.i('audio', 'loading Google Drive file for "${track.title}"');
-      await output.useEmbed(false);
       final headers = await GoogleDriveService.streamHeaders(fileId);
       if (requestId != _loadRequestId) return;
       await player.setAudioSource(
@@ -151,20 +136,9 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
       return;
     }
 
-    final embed = youtubeEmbed;
-    if (embed != null) {
-      Log.i('audio', 'playing $videoId in the YouTube player');
-      await output.useEmbed(true);
-      await _activateAudioSession();
-      if (requestId != _loadRequestId) return;
-      await embed.load(videoId, startAt: startAt, autoPlay: autoPlay);
-      return;
-    }
-
     final localPath = resolveLocalPath?.call(videoId);
     if (localPath != null) {
       Log.i('audio', 'playing downloaded file for $videoId');
-      await output.useEmbed(false);
       await player.setAudioSource(
         AudioSource.uri(Uri.file(localPath)),
         initialPosition: startAt,
@@ -174,7 +148,6 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
       return;
     }
 
-    await output.useEmbed(false);
     final resolveStopwatch = Stopwatch()..start();
     final resolved = await _resolver.resolve(videoId);
     Log.i(
@@ -209,18 +182,6 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
         autoPlay: autoPlay,
         requestId: requestId,
       );
-    }
-  }
-
-  Future<void> _activateAudioSession() async {
-    try {
-      final session = await AudioSession.instance;
-      if (!session.isConfigured) {
-        await session.configure(const AudioSessionConfiguration.music());
-      }
-      await session.setActive(true);
-    } catch (error) {
-      Log.w('audio', 'could not activate the audio session', error);
     }
   }
 
@@ -292,13 +253,8 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
     final videoId = track.videoId;
     if (videoId == null || videoId.isEmpty) return;
     final requestId = ++_loadRequestId;
-    final resumeAt = output.position;
+    final resumeAt = player.position;
     Log.i('audio', 'reloading $videoId at ${resumeAt.inSeconds}s after error');
-    final embed = youtubeEmbed;
-    if (embed != null && output.usingEmbed) {
-      await embed.load(videoId, startAt: resumeAt);
-      return;
-    }
     _resolver.invalidate(videoId);
     final resolved = await _resolver.resolve(videoId, forceRefresh: true);
     if (requestId != _loadRequestId) return;
@@ -357,17 +313,16 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
   }
 
   Future<void> prefetch(String videoId) async {
-    if (youtubeEmbed != null) return;
     try {
       await _resolver.resolve(videoId);
     } catch (_) {}
   }
 
-  Future<Uri?> videoOnlyUrlFor(String videoId) async =>
-      youtubeEmbed != null ? null : _resolver.videoOnlyUrlFor(videoId);
+  Future<Uri?> videoOnlyUrlFor(String videoId) =>
+      _resolver.videoOnlyUrlFor(videoId);
 
-  Future<List<Uri>> videoOnlyUrlsFor(String videoId) async =>
-      youtubeEmbed != null ? const [] : _resolver.videoOnlyUrlsFor(videoId);
+  Future<List<Uri>> videoOnlyUrlsFor(String videoId) =>
+      _resolver.videoOnlyUrlsFor(videoId);
 
   @override
   Future<void> play() async {
@@ -382,7 +337,7 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
   }
 
   @override
-  Future<void> seek(Duration position) async => output.seek(position);
+  Future<void> seek(Duration position) async => player.seek(position);
 
   @override
   Future<void> skipToNext() async {
@@ -400,24 +355,21 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
   Future<void> stop() async {
     Log.i('audio', 'stop requested');
     await onStopRequested?.call();
-    await output.stop();
+    await player.stop();
     await super.stop();
   }
 
   @override
   Future<void> onTaskRemoved() async {
     Log.i('audio', 'app task removed, stopping playback');
-    await output.stop();
+    await player.stop();
     await super.stop();
   }
 
   Future<void> dispose() async {
     await _playerStateSub?.cancel();
     await _eventSub?.cancel();
-    await _durationSub?.cancel();
-    await output.dispose();
     await player.dispose();
-    youtubeEmbed?.dispose();
     _resolver.dispose();
   }
 }

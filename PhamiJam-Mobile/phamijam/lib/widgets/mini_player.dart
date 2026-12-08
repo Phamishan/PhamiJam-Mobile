@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/motion.dart';
+import 'package:phamijam/services/haptics.dart';
 import 'package:phamijam/models/track.dart';
 import 'package:phamijam/services/artist_name.dart';
 import 'package:phamijam/pages/artist_page.dart';
@@ -33,7 +35,10 @@ class MiniPlayer extends StatelessWidget {
           direction: swipeToDismiss
               ? DismissDirection.horizontal
               : DismissDirection.none,
-          onDismissed: (_) => player.dismissPlayback(),
+          onDismissed: (_) {
+            Haptics.swipe();
+            player.dismissPlayback();
+          },
           background: _DismissBackground(alignment: Alignment.centerLeft),
           secondaryBackground: _DismissBackground(
             alignment: Alignment.centerRight,
@@ -114,6 +119,7 @@ class MiniPlayer extends StatelessWidget {
                         _MiniPlayerIconButton(
                           icon: Icons.skip_previous_rounded,
                           onPressed: player.previous,
+                          haptic: true,
                           color: colorScheme.onSurface,
                         ),
                         if (player.isLoadingTrack)
@@ -135,10 +141,13 @@ class MiniPlayer extends StatelessWidget {
                             onPressed: player.togglePlayPause,
                             color: colorScheme.onSurface,
                             size: 26,
+                            haptic: true,
+                            bounce: true,
                           ),
                         _MiniPlayerIconButton(
                           icon: Icons.skip_next_rounded,
                           onPressed: player.next,
+                          haptic: true,
                           color: colorScheme.onSurface,
                         ),
                         _MiniPlayerIconButton(
@@ -189,22 +198,30 @@ class _MiniPlayerIconButton extends StatelessWidget {
   final VoidCallback onPressed;
   final Color color;
   final double size;
+  final bool haptic;
+  final bool bounce;
 
   const _MiniPlayerIconButton({
     required this.icon,
     required this.onPressed,
     required this.color,
     this.size = 22,
+    this.haptic = false,
+    this.bounce = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final iconWidget = Icon(icon, color: color, size: size);
     return IconButton(
-      onPressed: onPressed,
+      onPressed: () {
+        if (haptic) Haptics.tap();
+        onPressed();
+      },
       splashRadius: 22,
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-      icon: Icon(icon, color: color, size: size),
+      icon: bounce ? PressBounce(child: iconWidget) : iconWidget,
     );
   }
 }

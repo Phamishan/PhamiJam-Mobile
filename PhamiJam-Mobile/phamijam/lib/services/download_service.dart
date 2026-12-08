@@ -7,7 +7,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:phamijam/models/track.dart';
 import 'package:phamijam/services/audio_stream_resolver.dart';
 import 'package:phamijam/services/log_service.dart';
-import 'package:phamijam/services/platform_features.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 String formatDownloadSize(int bytes) {
@@ -154,10 +153,6 @@ class DownloadsProvider extends ChangeNotifier {
       }
     }
     Log.i('downloads', 'loaded ${_downloaded.length} downloaded songs');
-    if (!downloadsSupported && _downloaded.isNotEmpty) {
-      Log.i('downloads', 'downloads are off on this device, removing them');
-      await clearAll();
-    }
     _loaded = true;
     notifyListeners();
   }
@@ -180,7 +175,6 @@ class DownloadsProvider extends ChangeNotifier {
   }
 
   Future<void> download(Track track) async {
-    if (!downloadsSupported) return;
     final videoId = track.videoId;
     if (videoId == null || videoId.isEmpty) return;
     if (isDownloaded(videoId) || isDownloading(videoId)) return;
@@ -271,7 +265,6 @@ class DownloadsProvider extends ChangeNotifier {
   }
 
   Future<void> downloadPlaylist(List<Track> tracks) async {
-    if (!downloadsSupported) return;
     Log.i('downloads', 'downloading ${tracks.length} songs');
     _stopBulkRequested = false;
     for (final track in tracks) {

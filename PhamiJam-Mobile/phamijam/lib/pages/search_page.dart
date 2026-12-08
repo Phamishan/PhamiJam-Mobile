@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:phamijam/widgets/loading_skeletons.dart';
 import 'package:flutter/material.dart';
 import 'package:phamijam/components/add_to_playlist_sheet.dart';
 import 'package:phamijam/components/download_action.dart';
@@ -262,9 +263,10 @@ class _SearchPageState extends State<SearchPage> {
         ],
       );
     } else if (_loading) {
-      child = const Center(
+      child = const TrackListSkeleton(
         key: ValueKey('loading'),
-        child: CircularProgressIndicator(),
+        count: 10,
+        scrollable: true,
       );
     } else if (_error != null) {
       child = _ErrorView(
@@ -797,11 +799,13 @@ class _BrowseViewState extends State<_BrowseView> {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 28),
-          if (_loading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 40),
-              child: Center(child: CircularProgressIndicator()),
-            )
+          if (_loading) ...[
+            SectionHeader(title: 'New Music'),
+            const PlaylistCardsSkeleton(height: 210),
+            const SizedBox(height: 28),
+            SectionHeader(title: 'For You'),
+            const PlaylistCardsSkeleton(height: 210),
+          ]
           else if (_error != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),

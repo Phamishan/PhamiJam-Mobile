@@ -1,7 +1,7 @@
 name: phamijam
 description: "A new Flutter project."
 publish_to: "none"
-version: 1.2.8+1
+version: 1.2.9+1
 
 environment:
   sdk: ^3.12.2
@@ -10,7 +10,6 @@ dependencies:
   another_flushbar: ^2.2.4
   app_links: ^7.2.1
   audio_service: ^0.18.19
-  audio_session: ^0.2.4
   audio_video_progress_bar: ^2.0.3
   cached_network_image: ^3.4.1
   cloud_firestore: ^6.0.0
@@ -21,6 +20,7 @@ dependencies:
   firebase_storage: ^13.6.1
   flutter:
     sdk: flutter
+  flutter_animate: ^4.5.2
   flutter_dotenv: ^6.0.1
   google_sign_in_all_platforms: ^2.0.3
   home_widget: ^0.9.3
@@ -34,6 +34,7 @@ dependencies:
   share_plus: ^13.3.0
   shared_preferences: ^2.3.3
   sign_in_with_apple: ^7.0.1
+  skeletonizer: ^3.0.0
   url_launcher: ^6.3.1
   video_player: ^2.13.0
   webview_flutter: ^4.14.1

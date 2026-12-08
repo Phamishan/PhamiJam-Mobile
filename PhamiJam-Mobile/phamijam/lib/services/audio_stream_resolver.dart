@@ -193,6 +193,7 @@ class AudioStreamResolver {
   }
 
   List<Uri> _pickVideoCandidates(StreamManifest manifest) {
+    final muxed = manifest.muxed.toList();
     final all = manifest.videoOnly.toList();
     final small = all.where((s) => s.videoResolution.height <= 480).toList();
     final pool = small.isNotEmpty ? small : all;
@@ -201,7 +202,7 @@ class AudioStreamResolver {
       if (byRank != 0) return byRank;
       return b.bitrate.compareTo(a.bitrate);
     });
-    return pool.map((s) => s.url).toList();
+    return [...muxed.map((s) => s.url), ...pool.map((s) => s.url)];
   }
 
   Future<Uri?> videoOnlyUrlFor(String videoId) async {

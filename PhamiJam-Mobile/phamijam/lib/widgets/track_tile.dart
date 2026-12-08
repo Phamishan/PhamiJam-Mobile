@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/motion.dart';
+import 'package:phamijam/services/haptics.dart';
 import 'package:phamijam/components/app_flushbar.dart';
 import 'package:phamijam/components/edit_track_dialog.dart';
 import 'package:phamijam/models/track.dart';
-import 'package:phamijam/services/platform_features.dart';
 import 'package:phamijam/services/share_link_service.dart';
 import 'package:phamijam/widgets/artist_line.dart';
 import 'package:phamijam/widgets/network_thumbnail.dart';
@@ -76,9 +77,6 @@ class TrackTile extends StatefulWidget {
 }
 
 class _TrackTileState extends State<TrackTile> {
-  VoidCallback? get _onToggleDownload =>
-      downloadsSupported ? widget.onToggleDownload : null;
-
   bool _hovering = false;
 
   bool get _canEdit =>
@@ -234,15 +232,19 @@ class _TrackTileState extends State<TrackTile> {
                     ),
               if (widget.onToggleLike != null)
                 IconButton(
-                  onPressed: widget.onToggleLike,
-                  icon: Icon(
-                    widget.isLiked
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                    color: widget.isLiked
-                        ? colorScheme.onSurface
-                        : colorScheme.onSurface,
-                    size: 18,
+                  onPressed: () {
+                    Haptics.confirm();
+                    widget.onToggleLike?.call();
+                  },
+                  icon: PopOnChange(
+                    trigger: widget.isLiked,
+                    child: Icon(
+                      widget.isLiked
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      color: colorScheme.onSurface,
+                      size: 18,
+                    ),
                   ),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(
@@ -255,7 +257,7 @@ class _TrackTileState extends State<TrackTile> {
                   widget.onPlayNext != null ||
                   widget.onRemove != null ||
                   widget.onAddToQueue != null ||
-                  _onToggleDownload != null ||
+                  widget.onToggleDownload != null ||
                   _canEdit) ...[
                 const SizedBox(width: 2),
                 if (widget.downloadProgress != null)
@@ -306,15 +308,17 @@ class _TrackTileState extends State<TrackTile> {
                       if (value == 'add_to_playlist') {
                         widget.onMore?.call();
                       } else if (value == 'play_next') {
+                        Haptics.confirm();
                         widget.onPlayNext?.call();
                         AppFlushbar.success(context, 'Playing next');
                       } else if (value == 'remove') {
                         widget.onRemove?.call();
                       } else if (value == 'add_to_queue') {
+                        Haptics.confirm();
                         widget.onAddToQueue?.call();
                         AppFlushbar.success(context, 'Added to queue');
                       } else if (value == 'download') {
-                        _onToggleDownload?.call();
+                        widget.onToggleDownload?.call();
                       } else if (value == 'edit_trim') {
                         showEditTrackDialog(
                           context,
@@ -354,7 +358,7 @@ class _TrackTileState extends State<TrackTile> {
                             title: Text('Add to queue'),
                           ),
                         ),
-                      if (_onToggleDownload != null)
+                      if (widget.onToggleDownload != null)
                         PopupMenuItem(
                           value: 'download',
                           child: ListTile(
@@ -450,6 +454,7 @@ class _TrackTileState extends State<TrackTile> {
         if (widget.onRemove != null) DismissDirection.endToStart: 0.4,
       },
       confirmDismiss: (dismissDirection) async {
+        Haptics.swipe();
         if (dismissDirection == DismissDirection.startToEnd) {
           widget.onPlayNext?.call();
           if (context.mounted) {
