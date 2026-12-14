@@ -74,6 +74,9 @@ void main() async {
   );
 }
 
+final Stream<User?> _authStateChanges = FirebaseAuth.instance
+    .authStateChanges();
+
 class MyApp extends StatelessWidget {
   const MyApp({
     super.key,
@@ -111,7 +114,7 @@ class MyApp extends StatelessWidget {
             theme: AppTheme.light(accentColor: themeProvider.accentColor),
             darkTheme: AppTheme.dark(accentColor: themeProvider.accentColor),
             home: StreamBuilder<User?>(
-              stream: FirebaseAuth.instance.authStateChanges(),
+              stream: _authStateChanges,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Scaffold(

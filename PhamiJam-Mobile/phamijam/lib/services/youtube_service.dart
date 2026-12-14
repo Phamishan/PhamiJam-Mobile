@@ -665,6 +665,9 @@ class YoutubeService {
     return {for (final entry in stats.entries) entry.key: entry.value.duration};
   }
 
+  static Future<Map<String, ({Duration duration, int viewCount})>>
+  fetchVideoStats(List<String> videoIds) => _fetchVideoStats(videoIds);
+
   static Future<Map<String, int>> fetchViewCounts(List<String> videoIds) async {
     final stats = await _fetchVideoStats(videoIds);
     return {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:phamijam/services/log_service.dart';
+import 'package:phamijam/services/youtube_clients.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
 class ResolvedStreams {
@@ -36,7 +37,7 @@ class AudioStreamResolver {
     : _yt = client ?? YoutubeExplode();
 
   final YoutubeExplode _yt;
-  static final _ytClients = [YoutubeApiClient.androidSdkless];
+  static final _ytClients = [YoutubeClients.visionOs];
   final Map<String, ResolvedStreams> _cache = {};
   final Map<String, Future<ResolvedStreams>> _inflight = {};
 
@@ -73,7 +74,7 @@ class AudioStreamResolver {
       try {
         final manifest = await _getMergedManifest(
           videoId,
-          requireWatchPage: attempt > 0,
+          requireWatchPage: true,
         );
         final resolved = _pickStreams(manifest);
         _cache[videoId] = resolved;

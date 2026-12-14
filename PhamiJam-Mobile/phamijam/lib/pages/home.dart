@@ -12,6 +12,7 @@ import 'package:phamijam/providers/player_provider.dart';
 import 'package:phamijam/providers/settings_provider.dart';
 import 'package:phamijam/services/download_service.dart';
 import 'package:phamijam/services/share_link_service.dart';
+import 'package:phamijam/widgets/continue_listening_card.dart';
 import 'package:phamijam/widgets/loading_skeletons.dart';
 import 'package:phamijam/widgets/motion.dart';
 import 'package:phamijam/widgets/playlist_card.dart';
@@ -63,12 +64,13 @@ class HomePage extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Welcome back, $firstName',
+                    '${_greeting()}, $firstName',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.headlineMedium?.copyWith(fontSize: 22),
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 _RoundIconButton(
@@ -78,6 +80,7 @@ class HomePage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 20),
+            const ContinueListeningCard().appear(context),
             QuickAccessRow(onOpenPlaylist: onOpenPlaylist).appear(context),
             if (library.recentlyPlayed.isNotEmpty) ...[
               SectionHeader(title: 'Recently Played Artists'),
@@ -146,6 +149,14 @@ class HomePage extends StatelessWidget {
       ),
     );
   }
+}
+
+String _greeting() {
+  final hour = DateTime.now().hour;
+  if (hour < 5) return 'Good night';
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
 }
 
 class _PlaylistRow extends StatelessWidget {

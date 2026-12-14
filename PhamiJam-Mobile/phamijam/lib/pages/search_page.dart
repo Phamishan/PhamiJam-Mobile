@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:phamijam/widgets/loading_skeletons.dart';
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/artwork_theme.dart';
 import 'package:phamijam/components/add_to_playlist_sheet.dart';
 import 'package:phamijam/components/download_action.dart';
 import 'package:phamijam/components/like_action.dart';
@@ -71,6 +72,12 @@ class _SearchPageState extends State<SearchPage> {
       selection: TextSelection.collapsed(offset: query.length),
     );
     widget.onQueryChanged(query);
+  }
+
+  Future<void> _removeRecent(String query) async {
+    setState(() => _recent = _recent.where((q) => q != query).toList());
+    final updated = await RecentSearchesPrefs.remove(query);
+    if (mounted) setState(() => _recent = updated);
   }
 
   Future<void> _clearRecent() async {
@@ -244,10 +251,12 @@ class _SearchPageState extends State<SearchPage> {
                     runSpacing: 4,
                     children: [
                       for (final item in _recent)
-                        ActionChip(
+                        InputChip(
                           avatar: const Icon(Icons.history_rounded, size: 18),
                           label: Text(item),
                           onPressed: () => _useRecent(item),
+                          onDeleted: () => _removeRecent(item),
+                          deleteButtonTooltipMessage: '',
                         ),
                     ],
                   ),
@@ -646,7 +655,18 @@ class _BrowseViewState extends State<_BrowseView> {
               as String?;
       if (browseId != 'FEmusic_new_releases_albums') continue;
       for (final item in nav(result, CAROUSEL_CONTENTS) as List) {
-        newReleases.add(parseAlbum(Map<String, dynamic>.from(item as Map)));
+        final wrapped = Map<String, dynamic>.from(item as Map);
+        final inner = wrapped['musicTwoRowItemRenderer'];
+        final album = inner is Map ? Map<String, dynamic>.from(inner) : wrapped;
+        try {
+          newReleases.add(parseAlbum(album));
+        } catch (error) {
+          Log.w(
+            'search',
+            'skipped a new release that could not be read',
+            error,
+          );
+        }
       }
       break;
     }
@@ -723,11 +743,13 @@ class _BrowseViewState extends State<_BrowseView> {
 
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => AlbumDetailsPage(
-          albumId: browseId,
-          albumTitle: title,
-          artistId: artistId,
-          artistName: artistName,
+        builder: (_) => ArtworkScope(
+          child: AlbumDetailsPage(
+            albumId: browseId,
+            albumTitle: title,
+            artistId: artistId,
+            artistName: artistName,
+          ),
         ),
       ),
     );
@@ -805,8 +827,7 @@ class _BrowseViewState extends State<_BrowseView> {
             const SizedBox(height: 28),
             SectionHeader(title: 'For You'),
             const PlaylistCardsSkeleton(height: 210),
-          ]
-          else if (_error != null)
+          ] else if (_error != null)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),
               child: Center(
@@ -1157,11 +1178,13 @@ class _YTMusicResultsViewState extends State<_YTMusicResultsView> {
 
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => AlbumDetailsPage(
-          albumId: browseId,
-          albumTitle: title,
-          artistId: artistId,
-          artistName: artistName,
+        builder: (_) => ArtworkScope(
+          child: AlbumDetailsPage(
+            albumId: browseId,
+            albumTitle: title,
+            artistId: artistId,
+            artistName: artistName,
+          ),
         ),
       ),
     );

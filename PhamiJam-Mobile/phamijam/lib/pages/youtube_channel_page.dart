@@ -12,13 +12,16 @@ import 'package:phamijam/providers/settings_provider.dart';
 import 'package:phamijam/services/download_service.dart';
 import 'package:phamijam/services/youtube_service.dart';
 import 'package:phamijam/widgets/mini_player.dart';
-import 'package:phamijam/widgets/network_thumbnail.dart';
 import 'package:phamijam/widgets/section_header.dart';
 import 'package:phamijam/widgets/swipe_back.dart';
 import 'package:phamijam/widgets/track_tile.dart';
 import 'package:provider/provider.dart';
 import 'package:phamijam/services/log_service.dart';
 import 'package:phamijam/services/artist_name.dart';
+import 'package:phamijam/services/listening_stats.dart';
+import 'package:phamijam/widgets/artwork_theme.dart';
+import 'package:phamijam/widgets/page_design.dart';
+import 'package:phamijam/widgets/play_button.dart';
 
 String _formatCount(String raw) {
   final value = int.tryParse(raw);
@@ -53,6 +56,11 @@ class _YoutubeChannelPageState extends State<YoutubeChannelPage> {
   List<Track> _videos = const [];
   bool _loading = true;
   String? _error;
+  bool _showFullDescription = false;
+  late final Future<int> _yourPlays = ListeningStats.artistPlaysThisYear(
+    artistName: widget.channelName,
+    channelId: widget.channelId,
+  ).catchError((Object _) => 0);
 
   @override
   void initState() {
@@ -101,9 +109,7 @@ class _YoutubeChannelPageState extends State<YoutubeChannelPage> {
     final downloads = context.watch<DownloadsProvider>();
     final colorScheme = Theme.of(context).colorScheme;
     final channel = _channel;
-    final displayName = cleanArtistName(
-      channel?.name ?? widget.channelName,
-    );
+    final displayName = cleanArtistName(channel?.name ?? widget.channelName);
     final subscribers = (channel?.subscriberCount ?? '').isEmpty
         ? ''
         : '${_formatCount(channel!.subscriberCount)} subscribers';
@@ -111,6 +117,7 @@ class _YoutubeChannelPageState extends State<YoutubeChannelPage> {
     final mostStreamed = [..._videos]
       ..sort((a, b) => (b.viewCount ?? 0).compareTo(a.viewCount ?? 0));
     final topStreamed = mostStreamed.take(5).toList();
+    ArtworkScope.setImageUrl(context, channel?.thumbnailUrl);
     final isThisChannelPlaying =
         isPlaying &&
         currentTrackId != null &&
@@ -123,170 +130,111 @@ class _YoutubeChannelPageState extends State<YoutubeChannelPage> {
         body: CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      colorScheme.primary.withValues(alpha: 0.35),
-                      colorScheme.surface,
-                    ],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
-                child: SafeArea(
-                  bottom: false,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
+              child: ProfileHero(
+                imageUrl: channel?.thumbnailUrl ?? '',
+                overline: 'Channel',
+                title: displayName,
+                subtitle: subscribers,
+              ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (!_loading && _error == null && _videos.isNotEmpty) ...[
                       Row(
                         children: [
-                          InkWell(
-                            onTap: () => Navigator.of(context).maybePop(),
-                            borderRadius: BorderRadius.circular(20),
-                            child: Padding(
-                              padding: const EdgeInsets.all(6),
-                              child: Icon(
-                                Icons.arrow_back_rounded,
-                                color: colorScheme.onSurface,
-                              ),
-                            ),
+                          PlayButton(
+                            isPlaying: isThisChannelPlaying,
+                            onTap: () => isThisChannelPlaying
+                                ? player.togglePlayPause()
+                                : player.shufflePlay(_videos),
+                          ),
+                          const SizedBox(width: 14),
+                          ShuffleButton(
+                            active: isShuffled,
+                            onTap: player.toggleShuffle,
+                          ),
+                          const SizedBox(width: 8),
+                          RepeatButton(
+                            mode: repeatMode,
+                            onTap: player.cycleRepeatMode,
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 64),
-                        child: AspectRatio(
-                          aspectRatio: 1,
-                          child: NetworkThumbnail(
-                            url: channel?.thumbnailUrl ?? '',
-                            fit: BoxFit.cover,
-                            borderRadius: BorderRadius.circular(999),
-                            iconSize: 40,
-                          ),
-                        ),
+                      const SizedBox(height: 14),
+                      YourPlaysChip(
+                        plays: _yourPlays,
+                        label: (n) =>
+                            "You've played $displayName $n "
+                            "${n == 1 ? 'time' : 'times'} this year ✨",
                       ),
-                      const SizedBox(height: 20),
-                      Text(
-                        'CHANNEL',
-                        style: Theme.of(
-                          context,
-                        ).textTheme.bodySmall?.copyWith(letterSpacing: 1.5),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        displayName,
-                        textAlign: TextAlign.center,
-                        style: Theme.of(
-                          context,
-                        ).textTheme.headlineMedium?.copyWith(fontSize: 26),
-                      ),
-                      if (subscribers.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          subscribers,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ],
-                      if (description.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(
-                            description,
-                            textAlign: TextAlign.center,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ),
-                      ],
-                      if (!_loading &&
-                          _error == null &&
-                          _videos.isNotEmpty) ...[
-                        const SizedBox(height: 20),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            IconButton(
-                              onPressed: player.toggleShuffle,
-                              icon: Icon(
-                                Icons.shuffle_rounded,
-                                color: isShuffled
-                                    ? colorScheme.primary
-                                    : colorScheme.onSurfaceVariant,
-                                size: 24,
+                      const SizedBox(height: 14),
+                      Consumer<SettingsProvider>(
+                        builder: (context, settings, _) {
+                          return SegmentedButton<SearchEngine>(
+                            segments: const [
+                              ButtonSegment(
+                                value: SearchEngine.youtubeMusic,
+                                label: Text('YouTube Music'),
+                                icon: Icon(Icons.music_note_rounded),
                               ),
-                            ),
-                            const SizedBox(width: 24),
-                            _PlayButton(
-                              isPlaying: isThisChannelPlaying,
-                              onTap: () => isThisChannelPlaying
-                                  ? player.togglePlayPause()
-                                  : player.shufflePlay(_videos),
-                            ),
-                            const SizedBox(width: 24),
-                            IconButton(
-                              onPressed: player.cycleRepeatMode,
-                              icon: Icon(
-                                repeatMode == PlayerRepeatMode.one
-                                    ? Icons.repeat_one_rounded
-                                    : Icons.repeat_rounded,
-                                color: repeatMode == PlayerRepeatMode.off
-                                    ? colorScheme.onSurfaceVariant
-                                    : colorScheme.primary,
-                                size: 24,
+                              ButtonSegment(
+                                value: SearchEngine.youtube,
+                                label: Text('YouTube'),
+                                icon: Icon(Icons.smart_display_rounded),
                               ),
+                            ],
+                            selected: {settings.searchEngine},
+                            showSelectedIcon: false,
+                            style: SegmentedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              backgroundColor: colorScheme.surfaceContainer,
+                              foregroundColor: colorScheme.onSurfaceVariant,
+                              selectedBackgroundColor: colorScheme.primary,
+                              selectedForegroundColor: colorScheme.onPrimary,
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        Consumer<SettingsProvider>(
-                          builder: (context, settings, _) {
-                            return SegmentedButton<SearchEngine>(
-                              segments: const [
-                                ButtonSegment(
-                                  value: SearchEngine.youtubeMusic,
-                                  label: Text('YouTube Music'),
-                                  icon: Icon(Icons.music_note_rounded),
-                                ),
-                                ButtonSegment(
-                                  value: SearchEngine.youtube,
-                                  label: Text('YouTube'),
-                                  icon: Icon(Icons.smart_display_rounded),
-                                ),
-                              ],
-                              selected: {settings.searchEngine},
-                              showSelectedIcon: false,
-                              style: SegmentedButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                backgroundColor: colorScheme.surfaceContainer,
-                                foregroundColor: colorScheme.onSurfaceVariant,
-                                selectedBackgroundColor: colorScheme.primary,
-                                selectedForegroundColor: colorScheme.onPrimary,
-                              ),
-                              onSelectionChanged: (selection) {
-                                final engine = selection.first;
-                                settings.setSearchEngine(engine);
-                                if (engine == SearchEngine.youtubeMusic) {
-                                  Navigator.of(context).pushReplacement(
-                                    MaterialPageRoute(
-                                      builder: (_) => ArtistPage(
+                            onSelectionChanged: (selection) {
+                              final engine = selection.first;
+                              settings.setSearchEngine(engine);
+                              if (engine == SearchEngine.youtubeMusic) {
+                                Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute(
+                                    builder: (_) => ArtworkScope(
+                                      child: ArtistPage(
                                         channelId: widget.channelId,
                                         artistName: widget.channelName,
                                       ),
                                     ),
-                                  );
-                                }
-                              },
-                            );
-                          },
-                        ),
-                      ],
+                                  ),
+                                );
+                              }
+                            },
+                          );
+                        },
+                      ),
                     ],
-                  ),
+                    if (description.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      GestureDetector(
+                        onTap: () => setState(
+                          () => _showFullDescription = !_showFullDescription,
+                        ),
+                        child: Text(
+                          description,
+                          maxLines: _showFullDescription ? null : 3,
+                          overflow: _showFullDescription
+                              ? TextOverflow.visible
+                              : TextOverflow.ellipsis,
+                          style: Theme.of(
+                            context,
+                          ).textTheme.bodyMedium?.copyWith(height: 1.4),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),
@@ -404,37 +352,6 @@ class _YoutubeChannelPageState extends State<YoutubeChannelPage> {
               ),
             ],
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PlayButton extends StatelessWidget {
-  final VoidCallback? onTap;
-  final bool isPlaying;
-  const _PlayButton({required this.onTap, this.isPlaying = false});
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Material(
-      color: onTap == null
-          ? colorScheme.surfaceContainerHighest
-          : colorScheme.primary,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Icon(
-            isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-            color: onTap == null
-                ? colorScheme.onSurfaceVariant.withValues(alpha: 0.6)
-                : colorScheme.onPrimary,
-            size: 34,
-          ),
         ),
       ),
     );

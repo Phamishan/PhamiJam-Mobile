@@ -2,7 +2,9 @@ import 'dart:collection';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:phamijam/providers/settings_provider.dart';
 import 'package:phamijam/services/log_service.dart';
+import 'package:provider/provider.dart';
 
 class ArtworkTheme extends StatefulWidget {
   const ArtworkTheme({super.key, required this.imageUrl, required this.child});
@@ -77,5 +79,38 @@ class _ArtworkThemeState extends State<ArtworkTheme> {
       data: scheme == null ? base : base.copyWith(colorScheme: scheme),
       child: widget.child,
     );
+  }
+}
+
+class ArtworkScope extends StatefulWidget {
+  const ArtworkScope({super.key, required this.child});
+
+  final Widget child;
+
+  static void setImageUrl(BuildContext context, String? url) {
+    context.findAncestorStateOfType<_ArtworkScopeState>()?._set(url);
+  }
+
+  @override
+  State<ArtworkScope> createState() => _ArtworkScopeState();
+}
+
+class _ArtworkScopeState extends State<ArtworkScope> {
+  String? _url;
+
+  void _set(String? url) {
+    final next = (url == null || url.isEmpty) ? null : url;
+    if (next == _url) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _url != next) setState(() => _url = next);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = context.select<SettingsProvider, bool>(
+      (s) => s.artworkColors,
+    );
+    return ArtworkTheme(imageUrl: enabled ? _url : null, child: widget.child);
   }
 }

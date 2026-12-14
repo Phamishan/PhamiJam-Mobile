@@ -30,26 +30,31 @@ class QuickAccessRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeader(title: 'Quick access'),
-        SizedBox(
-          height: 156,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: pinned.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (context, index) {
-              final playlist = pinned[index];
-              return _QuickCard(
-                title: playlist.title,
-                onTap: () => onOpenPlaylist(playlist),
-                cover: NetworkThumbnail(
-                  url: playlist.coverImageUrl,
-                  width: 108,
-                  height: 108,
-                  iconSize: 32,
-                ),
-              );
-            },
-          ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            const gap = 8.0;
+            final tileWidth = (constraints.maxWidth - gap) / 2;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final playlist in pinned)
+                  SizedBox(
+                    width: tileWidth,
+                    child: _QuickCard(
+                      title: playlist.title,
+                      onTap: () => onOpenPlaylist(playlist),
+                      cover: NetworkThumbnail(
+                        url: playlist.coverImageUrl,
+                        width: 52,
+                        height: 52,
+                        iconSize: 20,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 24),
       ],
@@ -70,25 +75,29 @@ class _QuickCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 108,
+    final colorScheme = Theme.of(context).colorScheme;
+    return Material(
+      color: colorScheme.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(10),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
         onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Row(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: SizedBox(width: 108, height: 108, child: cover),
+            SizedBox(width: 52, height: 52, child: cover),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  height: 1.2,
+                ),
+              ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            const SizedBox(width: 8),
           ],
         ),
       ),

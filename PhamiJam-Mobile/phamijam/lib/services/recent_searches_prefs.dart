@@ -35,6 +35,20 @@ class RecentSearchesPrefs {
     }
   }
 
+  static Future<List<String>> remove(String query) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final updated = (prefs.getStringList(_key) ?? <String>[])
+          .where((q) => q != query)
+          .toList();
+      await prefs.setStringList(_key, updated);
+      return updated;
+    } catch (error) {
+      Log.w('search', 'removing recent search failed', error);
+      return load();
+    }
+  }
+
   static Future<void> clear() async {
     try {
       final prefs = await SharedPreferences.getInstance();

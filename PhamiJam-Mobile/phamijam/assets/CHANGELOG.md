@@ -180,6 +180,13 @@
   - Added "Colors from album art"
   - Added animations & vibrations
   - Fixed the music video not showing
+- 1.3.0 - 14/12/2026
+  - Redesigned Home, artist, album and YouTube channel pages
+  - Artist and album pages load faster
+  - Redesigned Shuffle and repeat buttons
+  - Fixed YouTube playback
+  - Fixed some artists not showing their popular songs
+  - Fixed songs on artist pages showing 0:00 as their length
 
 ## Screenshots:
 

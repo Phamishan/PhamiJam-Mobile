@@ -36,5 +36,18 @@ class Track {
     addedAt: addedAt,
   );
 
+  Track withStats({int? viewCount, Duration? duration}) => Track(
+    id: id,
+    title: title,
+    artist: artist,
+    thumbnailUrl: thumbnailUrl,
+    duration: duration ?? this.duration,
+    videoId: videoId,
+    channelId: channelId,
+    playlistItemId: playlistItemId,
+    viewCount: viewCount ?? this.viewCount,
+    addedAt: addedAt,
+  );
+
   bool get isDriveSourced => (videoId ?? '').startsWith('drive:');
 }

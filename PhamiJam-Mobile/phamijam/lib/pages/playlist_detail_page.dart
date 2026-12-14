@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/page_design.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:phamijam/components/add_to_playlist_sheet.dart';
 import 'package:phamijam/components/app_flushbar.dart';
@@ -1172,19 +1173,13 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          IconButton(
-                            onPressed: playlist.tracks.isEmpty
+                          ShuffleButton(
+                            active: isShuffled,
+                            onTap: playlist.tracks.isEmpty
                                 ? null
                                 : player.toggleShuffle,
-                            icon: Icon(
-                              Icons.shuffle_rounded,
-                              color: isShuffled
-                                  ? colorScheme.primary
-                                  : colorScheme.onSurfaceVariant,
-                              size: 24,
-                            ),
                           ),
-                          const SizedBox(width: 24),
+                          const SizedBox(width: 20),
                           PlayButton(
                             isPlaying: isThisPlaylistPlaying,
                             onTap: playlist.tracks.isEmpty
@@ -1201,18 +1196,10 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                           sourcePlaylist: playlist,
                                         ),
                           ),
-                          const SizedBox(width: 24),
-                          IconButton(
-                            onPressed: player.cycleRepeatMode,
-                            icon: Icon(
-                              repeatMode == PlayerRepeatMode.one
-                                  ? Icons.repeat_one_rounded
-                                  : Icons.repeat_rounded,
-                              color: repeatMode == PlayerRepeatMode.off
-                                  ? colorScheme.onSurfaceVariant
-                                  : colorScheme.primary,
-                              size: 24,
-                            ),
+                          const SizedBox(width: 20),
+                          RepeatButton(
+                            mode: repeatMode,
+                            onTap: player.cycleRepeatMode,
                           ),
                         ],
                       ),
