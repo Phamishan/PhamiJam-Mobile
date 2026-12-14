@@ -151,12 +151,25 @@ class AudioStreamResolver {
     }
   }
 
+  static bool _isHeAac(AudioOnlyStreamInfo s) {
+    final codec = s.audioCodec.toLowerCase();
+    return codec.contains('mp4a.40.5') || codec.contains('mp4a.40.29');
+  }
+
   List<Uri> _pickAudioCandidates(StreamManifest manifest) {
-    final mp4Audio = manifest.audioOnly
-        .where((s) => s.container == StreamContainer.mp4)
-        .toList()
-        .sortByBitrate();
-    final otherAudio = manifest.audioOnly
+    final safeAudio = manifest.audioOnly.where((s) => !_isHeAac(s)).toList();
+    final audio = safeAudio.isNotEmpty
+        ? safeAudio
+        : manifest.audioOnly.toList();
+    final mp4Audio =
+        audio.where((s) => s.container == StreamContainer.mp4).toList()
+          ..sort((a, b) {
+            final aLc = a.audioCodec.toLowerCase().contains('mp4a.40.2');
+            final bLc = b.audioCodec.toLowerCase().contains('mp4a.40.2');
+            if (aLc != bLc) return aLc ? -1 : 1;
+            return b.bitrate.compareTo(a.bitrate);
+          });
+    final otherAudio = audio
         .where((s) => s.container != StreamContainer.mp4)
         .toList()
         .sortByBitrate();

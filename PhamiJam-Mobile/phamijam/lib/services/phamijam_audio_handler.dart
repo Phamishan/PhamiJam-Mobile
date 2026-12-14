@@ -224,7 +224,7 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
     for (final url in resolved.audioUrls) {
       candidateIndex++;
       debugPrint(
-        '[crossfade] loadOnto: trying candidate $candidateIndex/${resolved.audioUrls.length}',
+        '[crossfade] loadOnto: trying candidate $candidateIndex/${resolved.audioUrls.length} (itag ${url.queryParameters['itag'] ?? '?'})',
       );
       final candidateStopwatch = Stopwatch()..start();
       try {
@@ -289,8 +289,10 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
         if (requestId != _loadRequestId) return;
         Log.i(
           'audio',
-          'candidate $attempt/${candidates.length} worked in '
-              '${attemptWatch.elapsedMilliseconds} ms',
+          'candidate $attempt/${candidates.length} '
+              '(itag ${url.queryParameters['itag'] ?? '?'}) worked in '
+              '${attemptWatch.elapsedMilliseconds} ms, player length '
+              '${player.duration?.inSeconds ?? '?'}s',
         );
         if (autoPlay) unawaited(player.play());
         return;
