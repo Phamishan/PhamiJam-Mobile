@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phamijam/providers/player_provider.dart';
 import 'package:phamijam/widgets/network_thumbnail.dart';
+import 'package:phamijam/widgets/glass_surface.dart';
 
 class TintedHeader extends StatelessWidget {
   const TintedHeader({
@@ -161,16 +162,7 @@ class HeaderBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final onHeader = Theme.of(context).colorScheme.onPrimaryContainer;
-    return IconButton.filledTonal(
-      tooltip: '',
-      onPressed: () => Navigator.of(context).maybePop(),
-      style: IconButton.styleFrom(
-        backgroundColor: Colors.black.withValues(alpha: 0.2),
-        foregroundColor: onHeader,
-      ),
-      icon: const Icon(Icons.arrow_back_rounded),
-    );
+    return const GlassBackButton(overImage: true);
   }
 }
 

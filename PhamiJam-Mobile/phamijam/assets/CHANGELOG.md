@@ -187,6 +187,11 @@
   - Fixed YouTube playback
   - Fixed some artists not showing their popular songs
   - Fixed songs on artist pages showing 0:00 as their length
+- 1.3.1 - 20/12/2026
+  - Redesigned the app with the new iOS 27 glass look
+  - Redesigned the tab bar and mini player
+  - Fixed songs on iPhone showing double their length and ending in silence
+  - Fixed songs not playing after the app had been in the background
 
 ## Screenshots:
 

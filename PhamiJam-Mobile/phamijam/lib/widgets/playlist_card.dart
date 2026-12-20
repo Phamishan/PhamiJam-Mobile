@@ -98,9 +98,6 @@ class _PlaylistCardState extends State<PlaylistCard> {
                           tooltip: '',
                           splashRadius: 16,
                           borderRadius: BorderRadius.circular(16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
                           onSelected: (value) {
                             if (value == 'toggle_pin') {
                               widget.onTogglePin?.call();

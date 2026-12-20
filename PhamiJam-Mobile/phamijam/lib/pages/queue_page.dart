@@ -15,6 +15,7 @@ import 'package:phamijam/widgets/network_thumbnail.dart';
 import 'package:phamijam/widgets/swipe_back.dart';
 import 'package:phamijam/widgets/track_tile.dart';
 import 'package:provider/provider.dart';
+import 'package:phamijam/widgets/glass_surface.dart';
 
 class QueuePage extends StatelessWidget {
   const QueuePage({super.key});
@@ -45,13 +46,7 @@ class QueuePage extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(4, 4, 16, 8),
                     child: Row(
                       children: [
-                        IconButton(
-                          onPressed: () => Navigator.of(context).maybePop(),
-                          icon: Icon(
-                            Icons.arrow_back_rounded,
-                            color: colorScheme.onSurface,
-                          ),
-                        ),
+                        const GlassBackButton(),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
@@ -16,7 +17,17 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
   }
 
   final AudioStreamResolver _resolver;
-  final AudioPlayer player = AudioPlayer();
+  final AudioPlayer player = AudioPlayer(useProxyForRequestHeaders: false);
+
+  static AudioSource youtubeSource(Uri url) {
+    final source = AudioSource.uri(url, headers: _youtubeHttpHeaders);
+    final seconds = double.tryParse(url.queryParameters['dur'] ?? '');
+    if (!Platform.isIOS || seconds == null || seconds <= 0) return source;
+    return ClippingAudioSource(
+      child: source,
+      end: Duration(milliseconds: (seconds * 1000).round()),
+    );
+  }
 
   static const Map<String, String> _youtubeHttpHeaders = {
     'User-Agent':
@@ -230,7 +241,7 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
       try {
         await target
             .setAudioSource(
-              AudioSource.uri(url, headers: _youtubeHttpHeaders),
+              youtubeSource(url),
               initialPosition: startAt,
               preload: true,
             )
@@ -281,7 +292,7 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
       try {
         await player
             .setAudioSource(
-              AudioSource.uri(url, headers: _youtubeHttpHeaders),
+              youtubeSource(url),
               initialPosition: position,
               preload: true,
             )
@@ -292,7 +303,8 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
           'candidate $attempt/${candidates.length} '
               '(itag ${url.queryParameters['itag'] ?? '?'}) worked in '
               '${attemptWatch.elapsedMilliseconds} ms, player length '
-              '${player.duration?.inSeconds ?? '?'}s',
+              '${player.duration?.inSeconds ?? '?'}s, stream length '
+              '${url.queryParameters['dur'] ?? '?'}s',
         );
         if (autoPlay) unawaited(player.play());
         return;

@@ -27,6 +27,7 @@ import 'package:phamijam/widgets/swipe_back.dart';
 import 'package:phamijam/widgets/track_video_view.dart';
 import 'package:phamijam/widgets/volume_control.dart';
 import 'package:provider/provider.dart';
+import 'package:phamijam/widgets/glass_surface.dart';
 
 class NowPlayingPage extends StatefulWidget {
   const NowPlayingPage({super.key});
@@ -120,14 +121,12 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                               Expanded(
                                 child: Align(
                                   alignment: Alignment.centerLeft,
-                                  child: IconButton(
+                                  child: GlassIconButton(
+                                    icon: Icons.keyboard_arrow_down_rounded,
+                                    iconSize: 28,
+                                    semanticLabel: 'Close',
                                     onPressed: () =>
                                         Navigator.of(context).pop(),
-                                    icon: Icon(
-                                      Icons.keyboard_arrow_down_rounded,
-                                      size: 30,
-                                      color: colorScheme.onSurface,
-                                    ),
                                   ),
                                 ),
                               ),
@@ -138,12 +137,10 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                               Expanded(
                                 child: Align(
                                   alignment: Alignment.centerRight,
-                                  child: IconButton(
+                                  child: GlassIconButton(
+                                    icon: volumeIcon(player.volume),
+                                    semanticLabel: 'Volume',
                                     onPressed: () => showVolumeSheet(context),
-                                    icon: Icon(
-                                      volumeIcon(player.volume),
-                                      color: colorScheme.onSurface,
-                                    ),
                                   ),
                                 ),
                               ),
@@ -244,9 +241,6 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                                 icon: Icon(
                                   Icons.more_vert_rounded,
                                   color: colorScheme.onSurface,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
                                 ),
                                 onSelected: (value) {
                                   switch (value) {

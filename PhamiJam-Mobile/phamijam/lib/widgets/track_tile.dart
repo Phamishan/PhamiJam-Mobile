@@ -301,9 +301,6 @@ class _TrackTileState extends State<TrackTile> {
                     tooltip: '',
                     padding: const EdgeInsets.all(13),
                     splashRadius: 22,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
                     onSelected: (value) {
                       if (value == 'add_to_playlist') {
                         widget.onMore?.call();

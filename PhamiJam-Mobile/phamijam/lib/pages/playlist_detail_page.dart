@@ -33,6 +33,7 @@ import 'package:phamijam/services/log_service.dart';
 import 'package:phamijam/services/mixed_playlist_service.dart';
 import 'package:phamijam/services/unavailable_songs_service.dart';
 import 'package:phamijam/services/youtube_service.dart';
+import 'package:phamijam/widgets/glass_surface.dart';
 
 enum _PlaylistSort {
   custom,
@@ -809,6 +810,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     return SwipeBack(
       child: Scaffold(
         backgroundColor: colorScheme.surface,
+        extendBody: true,
         bottomNavigationBar: const SafeArea(top: false, child: MiniPlayer()),
         body: CustomScrollView(
           slivers: [
@@ -888,17 +890,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                 ),
                               ]
                             : [
-                                InkWell(
-                                  onTap: widget.onBack,
-                                  borderRadius: BorderRadius.circular(20),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(6),
-                                    child: Icon(
-                                      Icons.arrow_back_rounded,
-                                      color: colorScheme.onSurface,
-                                    ),
-                                  ),
-                                ),
+                                GlassBackButton(onPressed: widget.onBack),
                                 if (playlist.id == kLocalFilesPlaylistId) ...[
                                   const Spacer(),
                                   IconButton(
@@ -918,9 +910,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                     icon: Icon(
                                       Icons.more_horiz_rounded,
                                       color: colorScheme.onSurface,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
                                     ),
                                     onSelected: (value) {
                                       if (value == 'rename') {
@@ -995,11 +984,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                         icon: Icon(
                                           Icons.more_horiz_rounded,
                                           color: colorScheme.onSurface,
-                                        ),
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            14,
-                                          ),
                                         ),
                                         onSelected: (value) {
                                           if (value == 'edit') {
@@ -1258,9 +1242,6 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                         tooltip: '',
                         initialValue: _sort,
                         onSelected: _selectSort,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
                         icon: Icon(
                           _sort == _PlaylistSort.custom
                               ? Icons.sort_rounded
@@ -1443,6 +1424,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                         ),
                       ),
               ),
+            const SliverToBoxAdapter(child: FloatingPlayerSpacer()),
           ],
         ),
       ),

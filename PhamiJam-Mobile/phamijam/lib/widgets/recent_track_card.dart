@@ -109,9 +109,6 @@ class _RecentTrackCardState extends State<RecentTrackCard> {
                           tooltip: '',
                           padding: EdgeInsets.zero,
                           splashRadius: 16,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
                           onSelected: (value) {
                             switch (value) {
                               case 'play_next':

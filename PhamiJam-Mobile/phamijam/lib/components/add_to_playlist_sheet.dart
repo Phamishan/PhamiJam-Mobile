@@ -25,9 +25,6 @@ Future<bool?> showAddTracksToPlaylistSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
     builder: (sheetContext) => _AddToPlaylistSheet(
       tracks: tracks,
       excludePlaylistId: excludePlaylistId,

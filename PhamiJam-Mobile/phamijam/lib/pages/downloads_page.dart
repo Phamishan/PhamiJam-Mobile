@@ -4,6 +4,7 @@ import 'package:phamijam/services/download_service.dart';
 import 'package:phamijam/widgets/swipe_back.dart';
 import 'package:phamijam/widgets/track_tile.dart';
 import 'package:provider/provider.dart';
+import 'package:phamijam/widgets/glass_surface.dart';
 
 class DownloadsPage extends StatelessWidget {
   const DownloadsPage({super.key});
@@ -57,13 +58,7 @@ class DownloadsPage extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: Icon(
-                        Icons.arrow_back_rounded,
-                        color: colorScheme.onSurface,
-                      ),
-                    ),
+                    const GlassBackButton(),
                     const SizedBox(width: 4),
                     Text(
                       'Downloaded Songs',
@@ -94,12 +89,10 @@ class DownloadsPage extends StatelessWidget {
                             for (var i = 0; i < tracks.length; i++)
                               TrackTile(
                                 track: tracks[i].track,
-                                onTap: () => context
-                                    .read<PlayerProvider>()
-                                    .playQueue(
-                                      [for (final d in tracks) d.track],
-                                      startIndex: i,
-                                    ),
+                                onTap: () =>
+                                    context.read<PlayerProvider>().playQueue([
+                                      for (final d in tracks) d.track,
+                                    ], startIndex: i),
                                 onPlayNext: () => context
                                     .read<PlayerProvider>()
                                     .playNext(tracks[i].track),

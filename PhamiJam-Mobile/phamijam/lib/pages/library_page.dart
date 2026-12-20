@@ -288,7 +288,11 @@ class _LibraryPageState extends State<LibraryPage> {
               }, childCount: saved.length),
             ),
           ],
-          const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
+          SliverPadding(
+            padding: EdgeInsets.only(
+              bottom: 24 + MediaQuery.paddingOf(context).bottom,
+            ),
+          ),
         ],
       ),
     );
@@ -397,9 +401,6 @@ class _LibraryPlaylistTile extends StatelessWidget {
                             tooltip: '',
                             splashRadius: 16,
                             borderRadius: BorderRadius.circular(16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
                             onSelected: (value) {
                               if (value == 'toggle_pin') onTogglePin?.call();
                               if (value == 'unsave') onUnsave?.call();

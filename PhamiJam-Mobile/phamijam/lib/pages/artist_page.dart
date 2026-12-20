@@ -498,6 +498,7 @@ class _ArtistPageState extends State<ArtistPage> {
     return SwipeBack(
       child: Scaffold(
         backgroundColor: colorScheme.surface,
+        extendBody: true,
         bottomNavigationBar: const SafeArea(top: false, child: MiniPlayer()),
         body: SingleChildScrollView(
           child: Column(
@@ -709,6 +710,7 @@ class _ArtistPageState extends State<ArtistPage> {
                   ],
                 ),
               ),
+              const FloatingPlayerSpacer(),
             ],
           ),
         ),

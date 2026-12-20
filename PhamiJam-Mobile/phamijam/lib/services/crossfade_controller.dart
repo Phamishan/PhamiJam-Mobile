@@ -42,7 +42,7 @@ class CrossfadeController {
     final loadTimeout = loadBudget < _maxLoadWait ? loadBudget : _maxLoadWait;
 
     debugPrint('[crossfade] begin: opening next track on fade player');
-    final fadePlayer = AudioPlayer();
+    final fadePlayer = AudioPlayer(useProxyForRequestHeaders: false);
     _fadePlayer = fadePlayer;
     _active = true;
     _restoreMainVolume = setMainVolume;

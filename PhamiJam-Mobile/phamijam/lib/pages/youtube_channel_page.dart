@@ -126,6 +126,7 @@ class _YoutubeChannelPageState extends State<YoutubeChannelPage> {
     return SwipeBack(
       child: Scaffold(
         backgroundColor: colorScheme.surface,
+        extendBody: true,
         bottomNavigationBar: const SafeArea(top: false, child: MiniPlayer()),
         body: CustomScrollView(
           slivers: [
@@ -351,6 +352,7 @@ class _YoutubeChannelPageState extends State<YoutubeChannelPage> {
                 ),
               ),
             ],
+            const SliverToBoxAdapter(child: FloatingPlayerSpacer()),
           ],
         ),
       ),

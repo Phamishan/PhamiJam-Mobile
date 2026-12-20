@@ -27,6 +27,7 @@ import 'package:ytmusicapi_dart/parsers/browsing.dart';
 import 'package:ytmusicapi_dart/ytmusicapi_dart.dart';
 import 'package:phamijam/services/recent_searches_prefs.dart';
 import 'package:phamijam/services/artist_name.dart';
+import 'package:phamijam/widgets/glass_surface.dart';
 
 class SearchPage extends StatefulWidget {
   final String query;
@@ -411,16 +412,8 @@ class _SearchBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
         children: [
-          IconButton(
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-            icon: Icon(
-              Icons.arrow_back_rounded,
-              color: colorScheme.onSurfaceVariant,
-            ),
-            onPressed: onClose,
-          ),
-          const SizedBox(width: 4),
+          GlassBackButton(onPressed: onClose),
+          const SizedBox(width: 10),
           Expanded(
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -445,7 +438,10 @@ class _SearchBar extends StatelessWidget {
                       textAlignVertical: TextAlignVertical.center,
                       decoration: const InputDecoration(
                         isCollapsed: true,
+                        filled: false,
                         border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
                         hintText: 'Search',
                         contentPadding: EdgeInsets.symmetric(vertical: 12),
                       ),
@@ -810,7 +806,12 @@ class _BrowseViewState extends State<_BrowseView> {
     final newReleases = _rankByRelevance(_rankedArtistIds().toSet());
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        24,
+        16,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1048,7 +1049,12 @@ class _ResultsView extends StatelessWidget {
     final library = context.watch<LibraryProvider>();
     final downloads = context.watch<DownloadsProvider>();
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        24,
+        16,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1196,7 +1202,12 @@ class _YTMusicResultsViewState extends State<_YTMusicResultsView> {
     final downloads = context.watch<DownloadsProvider>();
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        24,
+        16,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

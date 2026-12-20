@@ -4,6 +4,7 @@ import 'package:phamijam/providers/settings_provider.dart';
 import 'package:phamijam/widgets/network_thumbnail.dart';
 import 'package:phamijam/widgets/swipe_back.dart';
 import 'package:provider/provider.dart';
+import 'package:phamijam/widgets/glass_surface.dart';
 
 class ManagePlaylistVisibilityPage extends StatelessWidget {
   const ManagePlaylistVisibilityPage({super.key});
@@ -26,13 +27,7 @@ class ManagePlaylistVisibilityPage extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: Icon(
-                        Icons.arrow_back_rounded,
-                        color: colorScheme.onSurface,
-                      ),
-                    ),
+                    const GlassBackButton(),
                     const SizedBox(width: 4),
                     Text(
                       'Playlist Visibility',
@@ -73,8 +68,8 @@ class ManagePlaylistVisibilityPage extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 value: !settings.isPlaylistHidden(playlist.id),
-                                onChanged: (checked) => settings
-                                    .setPlaylistHidden(
+                                onChanged: (checked) =>
+                                    settings.setPlaylistHidden(
                                       playlist.id,
                                       !(checked ?? true),
                                     ),

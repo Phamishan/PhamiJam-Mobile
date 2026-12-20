@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/glass_surface.dart';
 
 class ScrimIconButton extends StatelessWidget {
   final IconData icon;
@@ -8,17 +9,11 @@ class ScrimIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.black.withValues(alpha: 0.45),
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Icon(icon, color: Colors.white, size: 20),
-        ),
-      ),
+    return GlassIconButton(
+      icon: icon,
+      onPressed: onTap,
+      overImage: true,
+      size: 44,
     );
   }
 }

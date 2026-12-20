@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:phamijam/components/app_flushbar.dart';
 import 'package:phamijam/models/playlist.dart';
 import 'package:phamijam/models/track.dart';
@@ -43,6 +44,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _navIndex = 0;
+  bool _barCollapsed = false;
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
@@ -356,7 +358,27 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   void _enterSearch() {
-    setState(() => _navIndex = 1);
+    setState(() {
+      _navIndex = 1;
+      _barCollapsed = false;
+    });
+  }
+
+  bool _handleScroll(UserScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) return false;
+    final collapse = switch (notification.direction) {
+      ScrollDirection.reverse => notification.metrics.extentAfter > 0,
+      ScrollDirection.forward => false,
+      ScrollDirection.idle => null,
+    };
+    if (collapse != null && collapse != _barCollapsed) {
+      setState(() => _barCollapsed = collapse);
+    }
+    return false;
+  }
+
+  void _expandBar() {
+    if (_barCollapsed) setState(() => _barCollapsed = false);
   }
 
   void _exitSearch() {
@@ -376,37 +398,48 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       return;
     }
     _searchFocusNode.unfocus();
-    setState(() => _navIndex = index);
+    setState(() {
+      _navIndex = index;
+      _barCollapsed = false;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final hasTrack = context.select<PlayerProvider, bool>(
+      (p) => p.currentTrack != null,
+    );
+    final collapsed = _barCollapsed && hasTrack;
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
+      extendBody: true,
       body: Stack(
         children: [
           SafeArea(
             bottom: false,
-            child: IndexedStack(
-              index: _navIndex,
-              children: [
-                HomePage(
-                  onOpenPlaylist: (p) => _openPlaylist(context, p),
-                  onOpenSearch: _enterSearch,
-                  onOpenLibrary: () => _handleNavTap(2),
-                ),
-                SearchPage(
-                  query: _searchQuery,
-                  controller: _searchController,
-                  focusNode: _searchFocusNode,
-                  onQueryChanged: (value) =>
-                      setState(() => _searchQuery = value),
-                  onClose: _exitSearch,
-                  onOpenPlaylist: (p) => _openPlaylist(context, p),
-                ),
-                LibraryPage(onOpenPlaylist: (p) => _openPlaylist(context, p)),
-                const ProfilePage(),
-              ],
+            child: NotificationListener<UserScrollNotification>(
+              onNotification: _handleScroll,
+              child: IndexedStack(
+                index: _navIndex,
+                children: [
+                  HomePage(
+                    onOpenPlaylist: (p) => _openPlaylist(context, p),
+                    onOpenSearch: _enterSearch,
+                    onOpenLibrary: () => _handleNavTap(2),
+                  ),
+                  SearchPage(
+                    query: _searchQuery,
+                    controller: _searchController,
+                    focusNode: _searchFocusNode,
+                    onQueryChanged: (value) =>
+                        setState(() => _searchQuery = value),
+                    onClose: _exitSearch,
+                    onOpenPlaylist: (p) => _openPlaylist(context, p),
+                  ),
+                  LibraryPage(onOpenPlaylist: (p) => _openPlaylist(context, p)),
+                  const ProfilePage(),
+                ],
+              ),
             ),
           ),
         ],
@@ -416,8 +449,30 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         children: [
           const RemoteSessionBanner(),
           const ListenAlongBanner(),
-          const MiniPlayer(),
-          AppBottomNavBar(currentIndex: _navIndex, onTap: _handleNavTap),
+          TweenAnimationBuilder<double>(
+            tween: Tween(end: collapsed ? 1 : 0),
+            duration: const Duration(milliseconds: 380),
+            curve: Curves.easeOutCubic,
+            child: const MiniPlayer(),
+            builder: (context, t, child) => ClipRect(
+              clipBehavior: t > 0 ? Clip.hardEdge : Clip.none,
+              child: Align(
+                alignment: Alignment.topCenter,
+                heightFactor: 1 - t,
+                child: IgnorePointer(
+                  ignoring: t > 0.5,
+                  child: Opacity(opacity: 1 - t, child: child),
+                ),
+              ),
+            ),
+          ),
+          AppBottomNavBar(
+            currentIndex: _navIndex,
+            onTap: _handleNavTap,
+            collapsed: collapsed,
+            onExpand: _expandBar,
+            inlinePlayer: const MiniPlayer(compact: true),
+          ),
         ],
       ),
     );

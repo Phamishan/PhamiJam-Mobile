@@ -2,6 +2,13 @@ import 'package:another_flushbar/flushbar.dart';
 import 'package:flutter/material.dart';
 import 'package:phamijam/services/log_service.dart';
 
+const EdgeInsets _kMargin = EdgeInsets.symmetric(horizontal: 16, vertical: 8);
+const EdgeInsets _kPadding = EdgeInsets.symmetric(horizontal: 18, vertical: 14);
+final BorderRadius _kRadius = BorderRadius.circular(28);
+const List<BoxShadow> _kShadow = [
+  BoxShadow(color: Color(0x33000000), blurRadius: 24, offset: Offset(0, 8)),
+];
+
 class AppFlushbar {
   const AppFlushbar._();
 
@@ -18,9 +25,14 @@ class AppFlushbar {
       icon: Icon(icon, color: foregroundColor),
       duration: const Duration(seconds: 3),
       flushbarPosition: FlushbarPosition.TOP,
-      margin: const EdgeInsets.all(12),
-      borderRadius: BorderRadius.circular(10),
-      backgroundColor: backgroundColor,
+      margin: _kMargin,
+      padding: _kPadding,
+      borderRadius: _kRadius,
+      barBlur: 20,
+      borderColor: Colors.white.withValues(alpha: 0.14),
+      borderWidth: 0.8,
+      boxShadows: _kShadow,
+      backgroundColor: backgroundColor.withValues(alpha: 0.86),
     ).show(context);
   }
 
@@ -62,9 +74,14 @@ class AppFlushbar {
       icon: Icon(Icons.undo_rounded, color: colorScheme.onPrimary),
       duration: const Duration(seconds: 7),
       flushbarPosition: FlushbarPosition.TOP,
-      margin: const EdgeInsets.all(12),
-      borderRadius: BorderRadius.circular(10),
-      backgroundColor: colorScheme.primary,
+      margin: _kMargin,
+      padding: _kPadding,
+      borderRadius: _kRadius,
+      barBlur: 20,
+      borderColor: Colors.white.withValues(alpha: 0.14),
+      borderWidth: 0.8,
+      boxShadows: _kShadow,
+      backgroundColor: colorScheme.primary.withValues(alpha: 0.86),
       mainButton: TextButton(
         onPressed: () {
           bar.dismiss();
