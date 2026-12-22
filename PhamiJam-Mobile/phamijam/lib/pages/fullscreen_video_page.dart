@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:phamijam/components/repeat_count_sheet.dart';
 import 'package:audio_video_progress_bar/audio_video_progress_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -253,6 +254,10 @@ class _FullscreenVideoPageState extends State<FullscreenVideoPage> {
                                 onPressed: () {
                                   _keepAlive();
                                   player.cycleRepeatMode();
+                                },
+                                onLongPress: () {
+                                  _keepAlive();
+                                  showRepeatCountSheet(context);
                                 },
                                 icon: Icon(
                                   player.repeatMode == PlayerRepeatMode.one

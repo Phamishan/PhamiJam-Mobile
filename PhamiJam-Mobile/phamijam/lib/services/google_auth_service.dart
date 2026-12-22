@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:phamijam/services/playback_state_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in_all_platforms/google_sign_in_all_platforms.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -330,6 +331,7 @@ class GoogleAuthService {
   }
 
   static Future<void> signOut() async {
+    await PlaybackStateService.clearLastPlaylist();
     debugPrint('$_logTag: signOut()');
     await googleSignIn.signOut();
     _accessToken = null;

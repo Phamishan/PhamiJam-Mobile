@@ -314,6 +314,9 @@ class _TrackTileState extends State<TrackTile> {
                         Haptics.confirm();
                         widget.onAddToQueue?.call();
                         AppFlushbar.success(context, 'Added to queue');
+                      } else if (value == 'toggle_like') {
+                        Haptics.confirm();
+                        widget.onToggleLike?.call();
                       } else if (value == 'download') {
                         widget.onToggleDownload?.call();
                       } else if (value == 'edit_trim') {
@@ -337,15 +340,6 @@ class _TrackTileState extends State<TrackTile> {
                             title: Text('Play next'),
                           ),
                         ),
-                      if (widget.onMore != null)
-                        const PopupMenuItem(
-                          value: 'add_to_playlist',
-                          child: ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(Icons.playlist_add_rounded),
-                            title: Text('Add to playlist'),
-                          ),
-                        ),
                       if (widget.onAddToQueue != null)
                         const PopupMenuItem(
                           value: 'add_to_queue',
@@ -353,6 +347,32 @@ class _TrackTileState extends State<TrackTile> {
                             contentPadding: EdgeInsets.zero,
                             leading: Icon(Icons.queue_music_rounded),
                             title: Text('Add to queue'),
+                          ),
+                        ),
+                      if (widget.onToggleLike != null)
+                        PopupMenuItem(
+                          value: 'toggle_like',
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(
+                              widget.isLiked
+                                  ? Icons.favorite_rounded
+                                  : Icons.favorite_border_rounded,
+                            ),
+                            title: Text(
+                              widget.isLiked
+                                  ? 'Remove from Liked Songs'
+                                  : 'Add to Liked Songs',
+                            ),
+                          ),
+                        ),
+                      if (widget.onMore != null)
+                        const PopupMenuItem(
+                          value: 'add_to_playlist',
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.playlist_add_rounded),
+                            title: Text('Add to playlist'),
                           ),
                         ),
                       if (widget.onToggleDownload != null)

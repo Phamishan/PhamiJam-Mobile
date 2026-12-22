@@ -12,7 +12,8 @@ import 'package:phamijam/providers/player_provider.dart';
 import 'package:phamijam/providers/settings_provider.dart';
 import 'package:phamijam/services/download_service.dart';
 import 'package:phamijam/services/share_link_service.dart';
-import 'package:phamijam/widgets/continue_listening_card.dart';
+import 'package:phamijam/widgets/home_stats_strip.dart';
+import 'package:phamijam/widgets/jump_back_card.dart';
 import 'package:phamijam/widgets/loading_skeletons.dart';
 import 'package:phamijam/widgets/motion.dart';
 import 'package:phamijam/widgets/playlist_card.dart';
@@ -24,13 +25,11 @@ import 'package:phamijam/widgets/quick_access_row.dart';
 
 class HomePage extends StatelessWidget {
   final ValueChanged<Playlist> onOpenPlaylist;
-  final VoidCallback onOpenSearch;
   final VoidCallback onOpenLibrary;
 
   const HomePage({
     super.key,
     required this.onOpenPlaylist,
-    required this.onOpenSearch,
     required this.onOpenLibrary,
   });
 
@@ -64,29 +63,18 @@ class HomePage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    '${_greeting()}, $firstName',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                _RoundIconButton(
-                  icon: Icons.search_rounded,
-                  onTap: onOpenSearch,
-                ),
-              ],
+            Text(
+              '${_greeting()}, $firstName',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-            const SizedBox(height: 20),
-            const ContinueListeningCard().appear(context),
-            QuickAccessRow(onOpenPlaylist: onOpenPlaylist).appear(context),
+            const SizedBox(height: 16),
+            const HomeStatsStrip().appear(context),
+            JumpBackCard(onOpenPlaylist: onOpenPlaylist).appear(context),
             if (library.recentlyPlayed.isNotEmpty) ...[
               SectionHeader(title: 'Recently Played Artists'),
               RecentArtistsRow(
@@ -94,6 +82,7 @@ class HomePage extends StatelessWidget {
               ).appear(context, index: 1),
               const SizedBox(height: 24),
             ],
+            QuickAccessRow(onOpenPlaylist: onOpenPlaylist).appear(context),
             if (visiblePlaylists.isEmpty && library.isLoading) ...[
               SectionHeader(title: 'Your Playlists'),
               const PlaylistCardsSkeleton(),
@@ -107,7 +96,7 @@ class HomePage extends StatelessWidget {
             ],
             if (library.recentlyPlayed.isNotEmpty) ...[
               const SizedBox(height: 32),
-              SectionHeader(title: 'Jump Back In'),
+              SectionHeader(title: 'Recently Played'),
               Selector<PlayerProvider, String?>(
                 selector: (_, player) => player.currentTrack?.id,
                 builder: (context, activeTrackId, _) => SizedBox(
@@ -191,30 +180,6 @@ class _PlaylistRow extends StatelessWidget {
             onTogglePin: () => togglePlaylistPin(context, playlist),
           );
         },
-      ),
-    );
-  }
-}
-
-class _RoundIconButton extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-
-  const _RoundIconButton({required this.icon, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Material(
-      color: colorScheme.surfaceContainerHigh,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Icon(icon, size: 20, color: colorScheme.onSurface),
-        ),
       ),
     );
   }

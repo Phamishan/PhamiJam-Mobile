@@ -19,6 +19,7 @@ import 'package:phamijam/widgets/motion.dart';
 import 'package:phamijam/widgets/network_thumbnail.dart';
 import 'package:phamijam/widgets/pull_down_to_dismiss.dart';
 import 'package:phamijam/widgets/remote_control_badge.dart';
+import 'package:phamijam/components/repeat_count_sheet.dart';
 import 'package:phamijam/components/sleep_timer_sheet.dart';
 import 'package:phamijam/services/download_service.dart';
 import 'package:phamijam/services/share_link_service.dart';
@@ -258,6 +259,8 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                                       );
                                     case 'sleep_timer':
                                       showSleepTimerSheet(context);
+                                    case 'repeat_count':
+                                      showRepeatCountSheet(context);
                                     case 'download':
                                       toggleTrackDownload(context, track);
                                     case 'edit_trim':
@@ -284,6 +287,23 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                                       contentPadding: EdgeInsets.zero,
                                       leading: Icon(Icons.queue_music_rounded),
                                       title: Text('Queue'),
+                                    ),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'repeat_count',
+                                    child: ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      leading: const Icon(
+                                        Icons.repeat_one_rounded,
+                                      ),
+                                      title: Text(
+                                        player.repeatCountTotal != null
+                                            ? 'Repeating '
+                                                  '${player.repeatCountCurrent}'
+                                                  ' of '
+                                                  '${player.repeatCountTotal}'
+                                            : 'Repeat this song…',
+                                      ),
                                     ),
                                   ),
                                   PopupMenuItem(
@@ -501,14 +521,30 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                                   Haptics.tap();
                                   player.cycleRepeatMode();
                                 },
-                                icon: Icon(
-                                  player.repeatMode == PlayerRepeatMode.one
-                                      ? Icons.repeat_one_rounded
-                                      : Icons.repeat_rounded,
-                                  color:
-                                      player.repeatMode == PlayerRepeatMode.off
-                                      ? colorScheme.onSurfaceVariant
-                                      : colorScheme.primary,
+                                onLongPress: () {
+                                  Haptics.tap();
+                                  showRepeatCountSheet(context);
+                                },
+                                icon: Badge(
+                                  isLabelVisible:
+                                      player.repeatCountTotal != null,
+                                  backgroundColor: colorScheme.primary,
+                                  textColor: colorScheme.onPrimary,
+                                  offset: const Offset(10, -6),
+                                  label: Text(
+                                    '${player.repeatCountCurrent}/'
+                                    '${player.repeatCountTotal ?? 0}',
+                                  ),
+                                  child: Icon(
+                                    player.repeatMode == PlayerRepeatMode.one
+                                        ? Icons.repeat_one_rounded
+                                        : Icons.repeat_rounded,
+                                    color:
+                                        player.repeatMode ==
+                                            PlayerRepeatMode.off
+                                        ? colorScheme.onSurfaceVariant
+                                        : colorScheme.primary,
+                                  ),
                                 ),
                               ),
                             ],

@@ -70,6 +70,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     });
     _restoreVolume();
     _restoreSession();
+    _restoreLastPlaylist();
   }
 
   final PhamiJamAudioHandler _audioHandler;
@@ -97,10 +98,63 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
   List<Track> _originalQueue = [];
   int _queueIndex = -1;
   Playlist? _currentSourcePlaylist;
+  String? _restoredSourcePlaylistId;
+  String? _lastPlaylistId;
+  String? get sourcePlaylistId =>
+      _currentSourcePlaylist?.id ?? _restoredSourcePlaylistId;
+  String? get lastPlaylistId => _lastPlaylistId;
   Track? suggestedRemovalTrack;
   Playlist? suggestedRemovalPlaylist;
   bool _shuffle = false;
   PlayerRepeatMode _repeatMode = PlayerRepeatMode.off;
+  int? _repeatCountTotal;
+  int _repeatCountPlayed = 0;
+  String? _repeatCountTrackId;
+  PlayerRepeatMode _repeatModeAfterCount = PlayerRepeatMode.off;
+  int? get repeatCountTotal =>
+      _currentTrack?.id == _repeatCountTrackId ? _repeatCountTotal : null;
+  int get repeatCountCurrent => _repeatCountPlayed + 1;
+
+  void repeatCurrentTrack(int times) {
+    final track = _currentTrack;
+    if (_isRemoteControlling || track == null || times < 2) return;
+    _exitListenAlongIfActive();
+    if (_repeatCountTotal == null) {
+      _repeatModeAfterCount = _repeatMode == PlayerRepeatMode.one
+          ? PlayerRepeatMode.off
+          : _repeatMode;
+    }
+    _repeatCountTotal = times;
+    _repeatCountPlayed = 0;
+    _repeatCountTrackId = track.id;
+    _repeatMode = PlayerRepeatMode.one;
+    Log.i(
+      'player',
+      'repeat ${_desc(track)} $times times, then '
+          '${_repeatModeAfterCount.name}',
+    );
+    notifyListeners();
+    _pushSessionIfHosting();
+  }
+
+  void cancelRepeatCount() {
+    if (_repeatCountTotal == null) return;
+    _endRepeatCount('cancelled');
+    notifyListeners();
+    _pushSessionIfHosting();
+  }
+
+  void _endRepeatCount(String reason) {
+    if (_repeatCountTotal == null) return;
+    Log.i('player', 'counted repeat ended ($reason)');
+    _repeatCountTotal = null;
+    _repeatCountPlayed = 0;
+    _repeatCountTrackId = null;
+    if (_repeatMode == PlayerRepeatMode.one) {
+      _repeatMode = _repeatModeAfterCount;
+    }
+  }
+
   double _volume = 0.8;
   VideoSurfaceHost _videoSurfaceHost = VideoSurfaceHost.none;
   bool _loaded = false;
@@ -203,6 +257,13 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  Future<void> _restoreLastPlaylist() async {
+    final id = await PlaybackStateService.loadLastPlaylistId();
+    if (id == null || _lastPlaylistId != null) return;
+    _lastPlaylistId = id;
+    notifyListeners();
+  }
+
   Future<void> _restoreSession() async {
     final saved = await PlaybackStateService.load();
     if (saved == null) return;
@@ -211,6 +272,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     _queueIndex = saved.queueIndex;
     _currentTrack = _queue[_queueIndex];
     _shuffle = saved.shuffle;
+    _restoredSourcePlaylistId = saved.sourcePlaylistId;
     _repeatMode = PlayerRepeatMode.values.firstWhere(
       (m) => m.name == saved.repeatMode,
       orElse: () => PlayerRepeatMode.off,
@@ -234,6 +296,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       position: position,
       shuffle: _shuffle,
       repeatMode: _repeatMode.name,
+      sourcePlaylistId: sourcePlaylistId,
     );
   }
 
@@ -379,6 +442,24 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       SkipTrackingService.recordCompleted(playlist.id, videoId);
     }
     if (_autoAdvanceRateLimited()) return;
+    if (_repeatCountTotal != null) {
+      _repeatCountPlayed++;
+      final done =
+          _repeatCountPlayed >= _repeatCountTotal! ||
+          _currentTrack?.id != _repeatCountTrackId;
+      if (done) {
+        _endRepeatCount('finished $_repeatCountPlayed plays');
+        notifyListeners();
+        _pushSessionIfHosting();
+        _localNext();
+        return;
+      }
+      Log.i(
+        'player',
+        'counted repeat: play ${_repeatCountPlayed + 1} of $_repeatCountTotal',
+      );
+      notifyListeners();
+    }
     if (_repeatMode == PlayerRepeatMode.one) {
       Log.i('player', 'repeat one: replaying current track');
       _replayCurrentTrack();
@@ -654,6 +735,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
         : estimatedPosition;
 
     _currentSourcePlaylist = null;
+    _restoredSourcePlaylistId = null;
     _originalQueue = List<Track>.from(data.queue);
     _queue = List<Track>.from(data.queue);
     _queueIndex = data.queueIndex;
@@ -816,6 +898,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> _applyRemotePlayTrack(Track track) async {
     _currentSourcePlaylist = null;
+    _restoredSourcePlaylistId = null;
     _originalQueue = [track];
     _queue = [track];
     _queueIndex = 0;
@@ -1106,7 +1189,13 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (!_isRemoteControlling) unawaited(_recordPotentialSkip());
     _exitRemoteControl();
     _exitListenAlongIfActive();
+    _endRepeatCount('new queue');
     _currentSourcePlaylist = sourcePlaylist;
+    _restoredSourcePlaylistId = null;
+    if (sourcePlaylist != null && sourcePlaylist.id != _lastPlaylistId) {
+      _lastPlaylistId = sourcePlaylist.id;
+      unawaited(PlaybackStateService.saveLastPlaylistId(sourcePlaylist.id));
+    }
     _originalQueue = List<Track>.from(tracks);
 
     if (_shuffle) {
@@ -1221,6 +1310,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> next({int skipAttempts = 0}) async {
     _crossfade.cancel();
+    if (skipAttempts == 0) _endRepeatCount('skipped');
     _exitListenAlongIfActive();
     if (_isRemoteControlling) {
       if (skipAttempts > 0) return;
@@ -1236,13 +1326,14 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     if (_queue.isEmpty) return;
     if (_queueIndex < _queue.length - 1) {
       _queueIndex++;
+    } else if (_repeatMode == PlayerRepeatMode.all) {
+      Log.i('player', 'end of queue, repeat all: starting over');
+      _queueIndex = 0;
     } else {
       final appended = await _tryAppendAutoplayContinuation();
       Log.i('player', 'end of queue, autoplay appended songs: $appended');
       if (appended && _queueIndex < _queue.length - 1) {
         _queueIndex++;
-      } else if (_repeatMode == PlayerRepeatMode.all) {
-        _queueIndex = 0;
       } else {
         Log.i('player', 'end of queue, nothing more to play');
         return;
@@ -1409,6 +1500,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     _originalQueue = [];
     _queueIndex = -1;
     _currentSourcePlaylist = null;
+    _restoredSourcePlaylistId = null;
     suggestedRemovalTrack = null;
     suggestedRemovalPlaylist = null;
     _loaded = false;
@@ -1447,6 +1539,12 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
   void cycleRepeatMode() {
     if (_isRemoteControlling) return;
     _exitListenAlongIfActive();
+    if (_repeatCountTotal != null) {
+      _endRepeatCount('repeat button');
+      notifyListeners();
+      _pushSessionIfHosting();
+      return;
+    }
     _repeatMode = PlayerRepeatMode
         .values[(_repeatMode.index + 1) % PlayerRepeatMode.values.length];
     Log.i('player', 'repeat ${_repeatMode.name}');

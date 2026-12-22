@@ -192,6 +192,10 @@
   - Redesigned the tab bar and mini player
   - Fixed songs on iPhone showing double their length and ending in silence
   - Fixed songs not playing after the app had been in the background
+  - Added Repeat this song X times
+  - Added "Add to Liked Songs" to the song menu
+  - Fixed autoplay
+  - Fixed the mini player
 
 ## Screenshots:
 

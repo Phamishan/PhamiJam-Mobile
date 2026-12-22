@@ -115,6 +115,8 @@ class _RecentTrackCardState extends State<RecentTrackCard> {
                                 widget.onPlayNext?.call();
                               case 'add_to_queue':
                                 widget.onAddToQueue?.call();
+                              case 'toggle_like':
+                                widget.onToggleLike?.call();
                               case 'add_to_playlist':
                                 widget.onMore?.call();
                               case 'download':
@@ -142,6 +144,23 @@ class _RecentTrackCardState extends State<RecentTrackCard> {
                                   contentPadding: EdgeInsets.zero,
                                   leading: Icon(Icons.queue_music_rounded),
                                   title: Text('Add to queue'),
+                                ),
+                              ),
+                            if (widget.onToggleLike != null)
+                              PopupMenuItem(
+                                value: 'toggle_like',
+                                child: ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: Icon(
+                                    widget.isLiked
+                                        ? Icons.favorite_rounded
+                                        : Icons.favorite_border_rounded,
+                                  ),
+                                  title: Text(
+                                    widget.isLiked
+                                        ? 'Remove from Liked Songs'
+                                        : 'Add to Liked Songs',
+                                  ),
                                 ),
                               ),
                             const PopupMenuItem(

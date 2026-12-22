@@ -229,25 +229,27 @@ class PlaybackModeButton extends StatelessWidget {
                         color: foreground,
                       ),
                     ),
-                    ClipRect(
-                      child: AnimatedAlign(
-                        duration: _duration,
-                        curve: _curve,
-                        alignment: Alignment.centerLeft,
-                        widthFactor: active ? 0 : 1,
-                        child: AnimatedOpacity(
+                    ExcludeSemantics(
+                      child: ClipRect(
+                        child: AnimatedAlign(
                           duration: _duration,
-                          opacity: active ? 0 : 1,
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              softWrap: false,
-                              style: TextStyle(
-                                color: foreground,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
+                          curve: _curve,
+                          alignment: Alignment.centerLeft,
+                          widthFactor: active ? 0 : 1,
+                          child: AnimatedOpacity(
+                            duration: _duration,
+                            opacity: active ? 0 : 1,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 6),
+                              child: Text(
+                                label,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  color: foreground,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                ),
                               ),
                             ),
                           ),

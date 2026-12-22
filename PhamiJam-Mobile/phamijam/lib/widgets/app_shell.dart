@@ -44,7 +44,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _navIndex = 0;
-  bool _barCollapsed = false;
+  final ValueNotifier<bool> _barCollapsed = ValueNotifier(false);
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
@@ -241,6 +241,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     _player.removeListener(_handlePlayerChanged);
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _barCollapsed.dispose();
     _friends.stop();
     super.dispose();
   }
@@ -360,7 +361,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   void _enterSearch() {
     setState(() {
       _navIndex = 1;
-      _barCollapsed = false;
+      _barCollapsed.value = false;
     });
   }
 
@@ -371,14 +372,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       ScrollDirection.forward => false,
       ScrollDirection.idle => null,
     };
-    if (collapse != null && collapse != _barCollapsed) {
-      setState(() => _barCollapsed = collapse);
+    if (collapse != null && collapse != _barCollapsed.value) {
+      _barCollapsed.value = collapse;
     }
     return false;
   }
 
   void _expandBar() {
-    if (_barCollapsed) setState(() => _barCollapsed = false);
+    _barCollapsed.value = false;
   }
 
   void _exitSearch() {
@@ -394,13 +395,18 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     const tabs = ['home', 'search', 'library', 'profile'];
     Log.i('nav', 'tab ${index < tabs.length ? tabs[index] : index}');
     if (index == 1) {
+      if (_navIndex == 1) {
+        _expandBar();
+        _searchFocusNode.requestFocus();
+        return;
+      }
       _enterSearch();
       return;
     }
     _searchFocusNode.unfocus();
     setState(() {
       _navIndex = index;
-      _barCollapsed = false;
+      _barCollapsed.value = false;
     });
   }
 
@@ -409,7 +415,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final hasTrack = context.select<PlayerProvider, bool>(
       (p) => p.currentTrack != null,
     );
-    final collapsed = _barCollapsed && hasTrack;
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
       extendBody: true,
@@ -424,7 +429,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                 children: [
                   HomePage(
                     onOpenPlaylist: (p) => _openPlaylist(context, p),
-                    onOpenSearch: _enterSearch,
                     onOpenLibrary: () => _handleNavTap(2),
                   ),
                   SearchPage(
@@ -449,29 +453,41 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         children: [
           const RemoteSessionBanner(),
           const ListenAlongBanner(),
-          TweenAnimationBuilder<double>(
-            tween: Tween(end: collapsed ? 1 : 0),
-            duration: const Duration(milliseconds: 380),
-            curve: Curves.easeOutCubic,
-            child: const MiniPlayer(),
-            builder: (context, t, child) => ClipRect(
-              clipBehavior: t > 0 ? Clip.hardEdge : Clip.none,
-              child: Align(
-                alignment: Alignment.topCenter,
-                heightFactor: 1 - t,
-                child: IgnorePointer(
-                  ignoring: t > 0.5,
-                  child: Opacity(opacity: 1 - t, child: child),
-                ),
-              ),
-            ),
-          ),
-          AppBottomNavBar(
-            currentIndex: _navIndex,
-            onTap: _handleNavTap,
-            collapsed: collapsed,
-            onExpand: _expandBar,
-            inlinePlayer: const MiniPlayer(compact: true),
+          ValueListenableBuilder<bool>(
+            valueListenable: _barCollapsed,
+            builder: (context, barCollapsed, _) {
+              final collapsed = barCollapsed && hasTrack;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(end: collapsed ? 1 : 0),
+                    duration: const Duration(milliseconds: 320),
+                    curve: Curves.easeOutCubic,
+                    child: const RepaintBoundary(child: MiniPlayer()),
+                    builder: (context, t, child) => IgnorePointer(
+                      ignoring: t > 0.5,
+                      child: Transform.translate(
+                        offset: Offset(0, 36 * t),
+                        child: Opacity(
+                          opacity: (1 - t * 1.6).clamp(0.0, 1.0),
+                          child: child,
+                        ),
+                      ),
+                    ),
+                  ),
+                  RepaintBoundary(
+                    child: AppBottomNavBar(
+                      currentIndex: _navIndex,
+                      onTap: _handleNavTap,
+                      collapsed: collapsed,
+                      onExpand: _expandBar,
+                      inlinePlayer: const MiniPlayer(compact: true),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),

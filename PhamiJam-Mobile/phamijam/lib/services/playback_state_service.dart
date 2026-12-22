@@ -12,6 +12,7 @@ class SavedPlaybackState {
   final Duration position;
   final bool shuffle;
   final String repeatMode;
+  final String? sourcePlaylistId;
 
   const SavedPlaybackState({
     required this.queue,
@@ -20,6 +21,7 @@ class SavedPlaybackState {
     required this.position,
     required this.shuffle,
     required this.repeatMode,
+    this.sourcePlaylistId,
   });
 }
 
@@ -28,6 +30,17 @@ class PlaybackStateService {
 
   static const String _key = 'phamijam.playback_state';
   static const String _volumeKey = 'phamijam.playback_volume';
+  static const String _lastPlaylistKey = 'phamijam.last_playlist_id';
+
+  static Future<void> saveLastPlaylistId(String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_lastPlaylistKey, id);
+  }
+
+  static Future<String?> loadLastPlaylistId() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_lastPlaylistKey);
+  }
 
   static Future<void> saveVolume(double volume) async {
     final prefs = await SharedPreferences.getInstance();
@@ -81,6 +94,7 @@ class PlaybackStateService {
     required Duration position,
     required bool shuffle,
     required String repeatMode,
+    String? sourcePlaylistId,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     if (queue.isEmpty || queueIndex < 0 || queueIndex >= queue.length) {
@@ -96,6 +110,7 @@ class PlaybackStateService {
         'positionMs': position.inMilliseconds,
         'shuffle': shuffle,
         'repeatMode': repeatMode,
+        'sourcePlaylistId': ?sourcePlaylistId,
       }),
     );
   }
@@ -128,6 +143,7 @@ class PlaybackStateService {
         position: Duration(milliseconds: decoded['positionMs'] as int? ?? 0),
         shuffle: decoded['shuffle'] as bool? ?? false,
         repeatMode: decoded['repeatMode'] as String? ?? 'off',
+        sourcePlaylistId: decoded['sourcePlaylistId'] as String?,
       );
     } catch (error) {
       Log.e('player', 'load failed', error);
@@ -139,5 +155,10 @@ class PlaybackStateService {
   static Future<void> clear() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_key);
+  }
+
+  static Future<void> clearLastPlaylist() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_lastPlaylistKey);
   }
 }
