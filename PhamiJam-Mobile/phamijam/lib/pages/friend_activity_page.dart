@@ -158,9 +158,9 @@ class _FriendActivityTile extends StatelessWidget {
       ),
       title: Text(
         '${friend.displayName} listened to',
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: colorScheme.onSurfaceVariant,
-        ),
+        style: Theme.of(
+          context,
+        ).textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
       ),
       subtitle: Text(
         '${event.title}${event.artist.isEmpty ? '' : ' · ${cleanArtistName(event.artist)}'}',
@@ -178,7 +178,10 @@ class _FriendActivityTile extends StatelessWidget {
             child: SizedBox(
               width: 36,
               height: 36,
-              child: NetworkThumbnail(url: event.thumbnailUrl, fit: BoxFit.cover),
+              child: NetworkThumbnail(
+                url: event.thumbnailUrl,
+                fit: BoxFit.cover,
+              ),
             ),
           ),
           const SizedBox(height: 4),

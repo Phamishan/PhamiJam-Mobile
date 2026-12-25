@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/app_menu_item.dart';
 import 'package:phamijam/widgets/motion.dart';
 import 'package:phamijam/services/haptics.dart';
 import 'package:phamijam/components/app_flushbar.dart';
@@ -332,7 +333,7 @@ class _TrackTileState extends State<TrackTile> {
                     },
                     itemBuilder: (context) => [
                       if (widget.onPlayNext != null)
-                        const PopupMenuItem(
+                        const AppMenuItem(
                           value: 'play_next',
                           child: ListTile(
                             contentPadding: EdgeInsets.zero,
@@ -341,7 +342,7 @@ class _TrackTileState extends State<TrackTile> {
                           ),
                         ),
                       if (widget.onAddToQueue != null)
-                        const PopupMenuItem(
+                        const AppMenuItem(
                           value: 'add_to_queue',
                           child: ListTile(
                             contentPadding: EdgeInsets.zero,
@@ -350,7 +351,7 @@ class _TrackTileState extends State<TrackTile> {
                           ),
                         ),
                       if (widget.onToggleLike != null)
-                        PopupMenuItem(
+                        AppMenuItem(
                           value: 'toggle_like',
                           child: ListTile(
                             contentPadding: EdgeInsets.zero,
@@ -367,7 +368,7 @@ class _TrackTileState extends State<TrackTile> {
                           ),
                         ),
                       if (widget.onMore != null)
-                        const PopupMenuItem(
+                        const AppMenuItem(
                           value: 'add_to_playlist',
                           child: ListTile(
                             contentPadding: EdgeInsets.zero,
@@ -376,7 +377,7 @@ class _TrackTileState extends State<TrackTile> {
                           ),
                         ),
                       if (widget.onToggleDownload != null)
-                        PopupMenuItem(
+                        AppMenuItem(
                           value: 'download',
                           child: ListTile(
                             contentPadding: EdgeInsets.zero,
@@ -393,7 +394,7 @@ class _TrackTileState extends State<TrackTile> {
                           ),
                         ),
                       if (_canEdit)
-                        const PopupMenuItem(
+                        const AppMenuItem(
                           value: 'edit_trim',
                           child: ListTile(
                             contentPadding: EdgeInsets.zero,
@@ -402,7 +403,7 @@ class _TrackTileState extends State<TrackTile> {
                           ),
                         ),
                       if (_canEdit)
-                        const PopupMenuItem(
+                        const AppMenuItem(
                           value: 'share',
                           child: ListTile(
                             contentPadding: EdgeInsets.zero,
@@ -411,7 +412,7 @@ class _TrackTileState extends State<TrackTile> {
                           ),
                         ),
                       if (widget.onRemove != null)
-                        PopupMenuItem(
+                        AppMenuItem(
                           value: 'remove',
                           child: ListTile(
                             contentPadding: EdgeInsets.zero,

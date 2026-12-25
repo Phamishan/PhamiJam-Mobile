@@ -200,6 +200,7 @@ class YoutubeService {
             id: map['id'] as String,
             title: snippet?['title'] as String? ?? 'Untitled playlist',
             subtitle: description.isEmpty ? '$itemCount videos' : description,
+            description: description,
             thumbnailUrl: _bestThumbnail(snippet),
             itemCount: itemCount,
             privacyStatus: status?['privacyStatus'] as String? ?? 'public',
@@ -232,6 +233,7 @@ class YoutubeService {
       id: map['id'] as String,
       title: snippet?['title'] as String? ?? 'Untitled playlist',
       subtitle: description.isEmpty ? '$itemCount videos' : description,
+      description: description,
       thumbnailUrl: _bestThumbnail(snippet),
       itemCount: itemCount,
       isOwnedByUser: false,
@@ -369,11 +371,11 @@ class YoutubeService {
     );
   }
 
-  static Future<void> addVideoToPlaylist(
+  static Future<({String? itemId, DateTime? addedAt})> addVideoToPlaylist(
     String playlistId,
     String videoId,
   ) async {
-    await _post(
+    final item = await _post(
       'playlistItems',
       {'part': 'snippet'},
       {
@@ -382,6 +384,11 @@ class YoutubeService {
           'resourceId': {'kind': 'youtube#video', 'videoId': videoId},
         },
       },
+    );
+    final snippet = item['snippet'] as Map<String, dynamic>?;
+    return (
+      itemId: item['id'] as String?,
+      addedAt: DateTime.tryParse(snippet?['publishedAt'] as String? ?? ''),
     );
   }
 
@@ -407,6 +414,7 @@ class YoutubeService {
       id: data['id'] as String,
       title: snippet?['title'] as String? ?? title,
       subtitle: description.isEmpty ? '0 videos' : description,
+      description: description,
       thumbnailUrl: _bestThumbnail(snippet),
       itemCount: 0,
       privacyStatus: privacyStatus,

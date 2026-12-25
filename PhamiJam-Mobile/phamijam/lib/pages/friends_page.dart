@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/app_menu_item.dart';
 import 'package:phamijam/components/app_flushbar.dart';
 import 'package:phamijam/models/friend.dart';
 import 'package:phamijam/models/friend_request.dart';
@@ -403,7 +404,7 @@ class _FriendTile extends StatelessWidget {
                       if (value == 'unfriend') _unfriend(context);
                     },
                     itemBuilder: (context) => const [
-                      PopupMenuItem(
+                      AppMenuItem(
                         value: 'unfriend',
                         child: Text('Remove friend'),
                       ),

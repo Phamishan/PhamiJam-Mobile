@@ -325,6 +325,64 @@ class _SettingsPageState extends State<SettingsPage> {
     if (picked != null) await settings.setVideoQuality(picked);
   }
 
+  Future<void> _openDriveFolderSettings() async {
+    if (!context.read<LibraryProvider>().hasConnectedDriveFolder) {
+      await _connectDriveFolder();
+      return;
+    }
+    final colorScheme = Theme.of(context).colorScheme;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Google Drive folder'),
+        content: Text(
+          'Connected · ${context.read<LibraryProvider>().localFiles.length} songs\n\n'
+          'Disconnecting removes the folder from PhamiJam on all your '
+          'devices. Your files stay in Google Drive, and you can connect '
+          'again any time.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop('disconnect'),
+            style: TextButton.styleFrom(foregroundColor: colorScheme.error),
+            child: const Text('Disconnect'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop('change'),
+            child: const Text('Change folder'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (choice == 'change') {
+      await _connectDriveFolder();
+    } else if (choice == 'disconnect') {
+      await _disconnectDriveFolder();
+    }
+  }
+
+  Future<void> _disconnectDriveFolder() async {
+    Log.i('drive', 'disconnecting Drive folder from settings');
+    try {
+      await DriveFolderService.clearFolderId();
+      await GoogleDriveAuthService.signOut();
+    } catch (error) {
+      Log.e('drive', 'disconnecting Drive folder failed', error);
+      if (mounted) {
+        AppFlushbar.error(context, "Couldn't disconnect the folder: $error");
+      }
+      return;
+    }
+    if (!mounted) return;
+    context.read<LibraryProvider>().clearDriveConnection();
+    AppFlushbar.success(context, 'Google Drive folder disconnected.');
+  }
+
   Future<void> _connectDriveFolder() async {
     final library = context.read<LibraryProvider>();
     final connected = await Navigator.of(context).push<bool>(
@@ -763,7 +821,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   subtitle: library.hasConnectedDriveFolder
                       ? 'Connected · ${library.localFiles.length} songs'
                       : 'Play songs from a "PhamiJam" folder in your Drive',
-                  onTap: _connectDriveFolder,
+                  onTap: _openDriveFolderSettings,
                   onInfoTap: _showDriveInfo,
                   color: colorScheme.onSurface,
                 );

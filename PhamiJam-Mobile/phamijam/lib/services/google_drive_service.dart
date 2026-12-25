@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:phamijam/models/track.dart';
+import 'package:phamijam/services/audio_duration_probe.dart';
 import 'package:phamijam/services/drive_duration_cache_service.dart';
 import 'package:phamijam/services/drive_folder_service.dart';
 import 'package:phamijam/services/google_drive_auth_service.dart';
@@ -187,4 +188,36 @@ class GoogleDriveService {
   static Uri streamUri(String fileId) => Uri.parse(
     '$_driveApiBase/files/$fileId',
   ).replace(queryParameters: {'alt': 'media', 'key': _apiKey});
+
+  static final Set<String> _probing = {};
+
+  static Future<void> fillMissingDurations(
+    List<String> fileIds,
+    void Function(String fileId, Duration duration) onFound,
+  ) async {
+    final queue = [
+      for (final id in fileIds)
+        if (_probing.add(id)) id,
+    ];
+    Future<void> worker() async {
+      while (queue.isNotEmpty) {
+        final fileId = queue.removeAt(0);
+        try {
+          final duration = await AudioDurationProbe.probe(
+            streamUri(fileId),
+            headers: await streamHeaders(fileId),
+          );
+          if (duration == null) continue;
+          await DriveDurationCacheService.setDuration(fileId, duration);
+          onFound(fileId, duration);
+        } catch (error) {
+          Log.w('drive', 'could not work out a Drive song length', error);
+        } finally {
+          _probing.remove(fileId);
+        }
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < 3; i++) worker()]);
+  }
 }

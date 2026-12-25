@@ -112,6 +112,7 @@ class AppTheme {
         elevation: 12,
         shadowColor: Colors.black.withValues(alpha: isDark ? 0.5 : 0.2),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        menuPadding: const EdgeInsets.symmetric(vertical: 5),
       ),
       menuTheme: MenuThemeData(
         style: MenuStyle(

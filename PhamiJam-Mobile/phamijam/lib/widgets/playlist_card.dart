@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/app_menu_item.dart';
 import 'package:phamijam/models/playlist.dart';
 import 'package:phamijam/widgets/network_thumbnail.dart';
 
@@ -104,7 +105,7 @@ class _PlaylistCardState extends State<PlaylistCard> {
                             }
                           },
                           itemBuilder: (context) => [
-                            PopupMenuItem(
+                            AppMenuItem(
                               value: 'toggle_pin',
                               child: ListTile(
                                 contentPadding: EdgeInsets.zero,

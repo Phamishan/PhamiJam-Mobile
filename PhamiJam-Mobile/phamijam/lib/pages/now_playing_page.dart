@@ -1,5 +1,6 @@
 import 'package:audio_video_progress_bar/audio_video_progress_bar.dart';
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/app_menu_item.dart';
 import 'package:marquee/marquee.dart';
 import 'package:phamijam/components/add_to_playlist_sheet.dart';
 import 'package:phamijam/components/download_action.dart';
@@ -273,7 +274,7 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                                   }
                                 },
                                 itemBuilder: (context) => [
-                                  const PopupMenuItem(
+                                  const AppMenuItem(
                                     value: 'lyrics',
                                     child: ListTile(
                                       contentPadding: EdgeInsets.zero,
@@ -281,7 +282,7 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                                       title: Text('Lyrics'),
                                     ),
                                   ),
-                                  const PopupMenuItem(
+                                  const AppMenuItem(
                                     value: 'queue',
                                     child: ListTile(
                                       contentPadding: EdgeInsets.zero,
@@ -289,7 +290,7 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                                       title: Text('Queue'),
                                     ),
                                   ),
-                                  PopupMenuItem(
+                                  AppMenuItem(
                                     value: 'repeat_count',
                                     child: ListTile(
                                       contentPadding: EdgeInsets.zero,
@@ -306,7 +307,7 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                                       ),
                                     ),
                                   ),
-                                  PopupMenuItem(
+                                  AppMenuItem(
                                     value: 'sleep_timer',
                                     child: ListTile(
                                       contentPadding: EdgeInsets.zero,
@@ -324,7 +325,7 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                                   ),
                                   if ((track.videoId ?? '').isNotEmpty &&
                                       !track.isDriveSourced)
-                                    PopupMenuItem(
+                                    AppMenuItem(
                                       value: 'download',
                                       child: ListTile(
                                         contentPadding: EdgeInsets.zero,
@@ -346,7 +347,7 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                                     ),
                                   if ((track.videoId ?? '').isNotEmpty &&
                                       !track.isDriveSourced)
-                                    const PopupMenuItem(
+                                    const AppMenuItem(
                                       value: 'edit_trim',
                                       child: ListTile(
                                         contentPadding: EdgeInsets.zero,
@@ -358,7 +359,7 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                                     ),
                                   if ((track.videoId ?? '').isNotEmpty &&
                                       !track.isDriveSourced)
-                                    const PopupMenuItem(
+                                    const AppMenuItem(
                                       value: 'share',
                                       child: ListTile(
                                         contentPadding: EdgeInsets.zero,

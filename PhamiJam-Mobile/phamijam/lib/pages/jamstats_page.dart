@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/app_menu_item.dart';
 import 'package:flutter/rendering.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:phamijam/components/app_flushbar.dart';
@@ -499,7 +500,7 @@ class _YearPicker extends StatelessWidget {
       ),
       itemBuilder: (context) => [
         for (final y in years)
-          PopupMenuItem(
+          AppMenuItem(
             value: y,
             child: Row(
               mainAxisSize: MainAxisSize.min,

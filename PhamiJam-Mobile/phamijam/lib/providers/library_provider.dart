@@ -198,9 +198,17 @@ class LibraryProvider extends ChangeNotifier {
     );
   }
 
-  Future<void> renameMixedPlaylist(Playlist playlist, String title) {
-    Log.i('library', 'renaming PhamiJam playlist ${playlist.id}');
-    return MixedPlaylistService.rename(playlist.id, title);
+  Future<void> updateMixedPlaylistDetails(
+    Playlist playlist, {
+    required String title,
+    required String description,
+  }) {
+    Log.i('library', 'updating PhamiJam playlist ${playlist.id}');
+    return MixedPlaylistService.updateDetails(
+      playlist.id,
+      title: title,
+      description: description,
+    );
   }
 
   Future<void> deleteMixedPlaylist(Playlist playlist) async {
@@ -268,6 +276,7 @@ class LibraryProvider extends ChangeNotifier {
   void dispose() {
     _mixedPlaylistsSub?.cancel();
     _coverOverridesSub?.cancel();
+    _driveDurationNotify?.cancel();
     super.dispose();
   }
 
@@ -416,9 +425,36 @@ class LibraryProvider extends ChangeNotifier {
       hasConnectedDriveFolder = files != null;
       localFiles = files ?? [];
       notifyListeners();
+      _fillDriveDurations();
     } catch (error, stackTrace) {
       Log.e('drive', 'Drive files refresh failed', error, stackTrace);
     }
+  }
+
+  Timer? _driveDurationNotify;
+
+  void _fillDriveDurations() {
+    final missing = [
+      for (final track in localFiles)
+        if (track.duration <= Duration.zero &&
+            (track.videoId ?? '').startsWith(driveTrackIdPrefix))
+          track.videoId!.substring(driveTrackIdPrefix.length),
+    ];
+    if (missing.isEmpty) return;
+    unawaited(
+      GoogleDriveService.fillMissingDurations(missing, (fileId, duration) {
+        final index = localFiles.indexWhere(
+          (t) => t.videoId == '$driveTrackIdPrefix$fileId',
+        );
+        if (index < 0) return;
+        localFiles = List<Track>.from(localFiles)
+          ..[index] = localFiles[index].withStats(duration: duration);
+        _driveDurationNotify ??= Timer(const Duration(milliseconds: 400), () {
+          _driveDurationNotify = null;
+          notifyListeners();
+        });
+      }),
+    );
   }
 
   void clearDriveConnection() {
@@ -531,7 +567,12 @@ class LibraryProvider extends ChangeNotifier {
     }
 
     Log.i('library', 'adding $videoId to playlist ${playlist.id}');
-    await YoutubeService.addVideoToPlaylist(playlist.id, videoId);
+    final added = await YoutubeService.addVideoToPlaylist(playlist.id, videoId);
+    final entry = track.asPlaylistEntry(
+      id: '${playlist.id}-$videoId',
+      playlistItemId: added.itemId,
+      addedAt: added.addedAt ?? DateTime.now(),
+    );
 
     final current = userPlaylists.firstWhere(
       (p) => p.id == playlist.id,
@@ -540,7 +581,7 @@ class LibraryProvider extends ChangeNotifier {
     final updated = current.tracks.isEmpty
         ? current.copyWith(itemCount: current.itemCount + 1)
         : current.copyWith(
-            tracks: [...current.tracks, track],
+            tracks: [...current.tracks, entry],
             itemCount: current.itemCount + 1,
           );
     _replacePlaylist(updated);
@@ -568,6 +609,7 @@ class LibraryProvider extends ChangeNotifier {
     final updated = playlist.copyWith(
       title: title,
       subtitle: subtitle,
+      description: description,
       privacyStatus: privacyStatus,
     );
     _replacePlaylist(updated);

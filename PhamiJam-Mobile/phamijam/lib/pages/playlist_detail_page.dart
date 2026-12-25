@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/app_menu_item.dart';
 import 'package:phamijam/widgets/page_design.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:phamijam/components/add_to_playlist_sheet.dart';
@@ -275,42 +276,73 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     }
   }
 
-  Future<void> _handleRenameMixed() async {
-    final controller = TextEditingController(text: _playlist.title);
-    final newTitle = await showDialog<String>(
+  Future<void> _handleEditMixed() async {
+    final titleController = TextEditingController(text: _playlist.title);
+    final descriptionController = TextEditingController(
+      text: _playlist.description,
+    );
+    final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Rename playlist'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(labelText: 'Title'),
+        title: const Text('Edit details'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleController,
+              autofocus: true,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(labelText: 'Title'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: descriptionController,
+              textCapitalization: TextCapitalization.sentences,
+              minLines: 2,
+              maxLines: 5,
+              maxLength: 300,
+              decoration: const InputDecoration(
+                labelText: 'Description',
+                hintText: 'Add an optional description',
+                alignLabelWithHint: true,
+              ),
+            ),
+          ],
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('Cancel'),
           ),
           TextButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(controller.text.trim()),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Save'),
           ),
         ],
       ),
     );
-    controller.dispose();
-    if (newTitle == null || newTitle.isEmpty || !mounted) return;
+    final title = titleController.text.trim();
+    final description = descriptionController.text.trim();
+    titleController.dispose();
+    descriptionController.dispose();
+    if (saved != true || title.isEmpty || !mounted) return;
     try {
-      await context.read<LibraryProvider>().renameMixedPlaylist(
+      await context.read<LibraryProvider>().updateMixedPlaylistDetails(
         _playlist,
-        newTitle,
+        title: title,
+        description: description,
+      );
+      if (!mounted) return;
+      setState(
+        () => _playlist = _playlist.copyWith(
+          title: title,
+          description: description,
+        ),
       );
     } catch (error) {
-      Log.e('library', 'handle rename mixed failed', error);
+      Log.e('library', 'edit mixed details failed', error);
       if (mounted) {
-        AppFlushbar.error(context, "Couldn't rename playlist: $error");
+        AppFlushbar.error(context, "Couldn't save playlist details: $error");
       }
     }
   }
@@ -719,6 +751,10 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
     if (_playlist.isMixed) {
       final live = library.mixedPlaylistById(_playlist.id);
       if (live != null) _playlist = live;
+    } else if (_playlist.id == kLocalFilesPlaylistId &&
+        library.localFiles.isNotEmpty &&
+        !identical(_playlist.tracks, library.localFiles)) {
+      _playlist = _playlist.copyWith(tracks: library.localFiles);
     }
     final playlist = _playlist;
     final songCount = playlist.tracks.isNotEmpty
@@ -913,7 +949,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                     ),
                                     onSelected: (value) {
                                       if (value == 'rename') {
-                                        _handleRenameMixed();
+                                        _handleEditMixed();
                                       } else if (value == 'cover') {
                                         _handleChangeMixedCover();
                                       } else if (value == 'remove_cover') {
@@ -923,15 +959,15 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                       }
                                     },
                                     itemBuilder: (context) => [
-                                      const PopupMenuItem(
+                                      const AppMenuItem(
                                         value: 'rename',
                                         child: ListTile(
                                           contentPadding: EdgeInsets.zero,
                                           leading: Icon(Icons.edit_rounded),
-                                          title: Text('Rename'),
+                                          title: Text('Edit details'),
                                         ),
                                       ),
-                                      const PopupMenuItem(
+                                      const AppMenuItem(
                                         value: 'cover',
                                         child: ListTile(
                                           contentPadding: EdgeInsets.zero,
@@ -941,7 +977,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                       ),
                                       if (playlist.customCoverUrl != null &&
                                           playlist.customCoverUrl!.isNotEmpty)
-                                        const PopupMenuItem(
+                                        const AppMenuItem(
                                           value: 'remove_cover',
                                           child: ListTile(
                                             contentPadding: EdgeInsets.zero,
@@ -951,7 +987,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                             title: Text('Remove custom cover'),
                                           ),
                                         ),
-                                      const PopupMenuItem(
+                                      const AppMenuItem(
                                         value: 'delete',
                                         child: ListTile(
                                           contentPadding: EdgeInsets.zero,
@@ -1012,7 +1048,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                         itemBuilder: (context) => [
                                           if (playlist.id.isNotEmpty &&
                                               !playlist.isPrivate)
-                                            const PopupMenuItem(
+                                            const AppMenuItem(
                                               value: 'share',
                                               child: ListTile(
                                                 contentPadding: EdgeInsets.zero,
@@ -1024,7 +1060,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                             ),
                                           if (playlist.isFromYoutube &&
                                               playlist.isOwnedByUser) ...[
-                                            PopupMenuItem(
+                                            AppMenuItem(
                                               value: 'feature',
                                               child: ListTile(
                                                 contentPadding: EdgeInsets.zero,
@@ -1041,7 +1077,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                                 ),
                                               ),
                                             ),
-                                            PopupMenuItem(
+                                            AppMenuItem(
                                               value: 'pin',
                                               child: ListTile(
                                                 contentPadding: EdgeInsets.zero,
@@ -1057,7 +1093,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                                 ),
                                               ),
                                             ),
-                                            const PopupMenuItem(
+                                            const AppMenuItem(
                                               value: 'edit',
                                               child: ListTile(
                                                 contentPadding: EdgeInsets.zero,
@@ -1067,7 +1103,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                                 title: Text('Edit details'),
                                               ),
                                             ),
-                                            const PopupMenuItem(
+                                            const AppMenuItem(
                                               value: 'delete',
                                               child: ListTile(
                                                 contentPadding: EdgeInsets.zero,
@@ -1079,7 +1115,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                                             ),
                                           ],
                                           if (playlist.tracks.isNotEmpty)
-                                            PopupMenuItem(
+                                            AppMenuItem(
                                               value: anyDownloading
                                                   ? 'stop_downloading'
                                                   : 'download_playlist',
@@ -1140,15 +1176,17 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                           context,
                         ).textTheme.headlineMedium?.copyWith(fontSize: 26),
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        playlist.subtitle,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 4),
+                      if (playlist.description.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          playlist.description,
+                          textAlign: TextAlign.center,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ],
+                      const SizedBox(height: 6),
                       Text(
                         '$songCount songs',
                         style: Theme.of(context).textTheme.bodyMedium,
@@ -1252,7 +1290,7 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                         ),
                         itemBuilder: (context) => [
                           for (final option in _PlaylistSort.values)
-                            PopupMenuItem(
+                            AppMenuItem(
                               value: option,
                               child: ListTile(
                                 contentPadding: EdgeInsets.zero,

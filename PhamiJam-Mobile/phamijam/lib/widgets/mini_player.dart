@@ -18,6 +18,9 @@ const EdgeInsets _kMiniPlayerMargin = EdgeInsets.fromLTRB(20, 6, 20, 4);
 final BorderRadius _kMiniPlayerRadius = BorderRadius.circular(
   _kMiniPlayerHeight / 2,
 );
+const double _kCoverSize = 42;
+const double _kCoverInset = (_kMiniPlayerHeight - _kCoverSize) / 2;
+const double _kCoverRadius = _kMiniPlayerHeight / 2 - _kCoverInset;
 
 class MiniPlayer extends StatelessWidget {
   final bool compact;
@@ -97,20 +100,20 @@ class MiniPlayer extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(9, 0, 8, 0),
+              padding: const EdgeInsets.fromLTRB(_kCoverInset, 0, 8, 0),
               child: Row(
                 children: [
                   SizedBox(
-                    width: 42,
-                    height: 42,
+                    width: _kCoverSize,
+                    height: _kCoverSize,
                     child: Stack(
                       clipBehavior: Clip.none,
                       children: [
                         NetworkThumbnail(
                           url: track.thumbnailUrl,
-                          width: 42,
-                          height: 42,
-                          borderRadius: BorderRadius.circular(10),
+                          width: _kCoverSize,
+                          height: _kCoverSize,
+                          borderRadius: BorderRadius.circular(_kCoverRadius),
                         ),
                         if (player.isRemoteControlling)
                           Positioned(

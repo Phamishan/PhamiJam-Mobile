@@ -55,6 +55,7 @@ class _LyricsPageState extends State<LyricsPage> {
       _resumeAutoScrollTimer?.cancel();
       _resumeAutoScrollTimer = Timer(const Duration(seconds: 4), () {
         _userScrolling = false;
+        _scrollToActive(animate: true);
       });
     }
     return false;
@@ -107,7 +108,11 @@ class _LyricsPageState extends State<LyricsPage> {
         _error = (lyrics == null || !lyrics.hasAny)
             ? 'No lyrics found for this song.'
             : null;
+        _lastActiveIndex = _activeLineIndex();
       });
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _scrollToActive(animate: false),
+      );
     } catch (error) {
       Log.w('lyrics', 'load failed', error);
       if (!mounted) return;
@@ -139,16 +144,20 @@ class _LyricsPageState extends State<LyricsPage> {
     _lastActiveIndex = index;
     if (!mounted) return;
     setState(() {});
-    if (_userScrolling) return;
-    final lineContext = _lineKeys[index]?.currentContext;
+    _scrollToActive(animate: true);
+  }
+
+  void _scrollToActive({required bool animate}) {
+    if (!mounted || _userScrolling || _lastActiveIndex < 0) return;
+    final lineContext = _lineKeys[_lastActiveIndex]?.currentContext;
     if (lineContext == null) return;
     _isAutoScrolling = true;
     Scrollable.ensureVisible(
       lineContext,
-      duration: const Duration(milliseconds: 300),
+      duration: animate ? const Duration(milliseconds: 300) : Duration.zero,
       curve: Curves.easeOut,
       alignment: 0.4,
-    ).then((_) => _isAutoScrolling = false);
+    ).whenComplete(() => _isAutoScrolling = false);
   }
 
   Future<void> _adjustOffset(int deltaMs) async {
@@ -297,37 +306,42 @@ class _LyricsPageState extends State<LyricsPage> {
       final activeIndex = _activeLineIndex();
       return NotificationListener<ScrollNotification>(
         onNotification: _handleScrollNotification,
-        child: ListView.builder(
+        child: SingleChildScrollView(
           controller: _scrollController,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-          itemCount: synced.length,
-          itemBuilder: (context, i) {
-            final key = _lineKeys.putIfAbsent(i, () => GlobalKey());
-            final isActive = i == activeIndex;
-            return Padding(
-              key: key,
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: GestureDetector(
-                onTap: () => _seekToLine(synced[i]),
-                child: AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 200),
-                  style:
-                      Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: isActive
-                            ? FontWeight.w700
-                            : FontWeight.w400,
-                        color: isActive
-                            ? colorScheme.onSurface
-                            : colorScheme.onSurfaceVariant.withValues(
-                                alpha: 0.6,
-                              ),
-                      ) ??
-                      const TextStyle(),
-                  child: Text(synced[i].text),
-                ),
-              ),
-            );
-          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < synced.length; i++)
+                () {
+                  final key = _lineKeys.putIfAbsent(i, () => GlobalKey());
+                  final isActive = i == activeIndex;
+                  return Padding(
+                    key: key,
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: GestureDetector(
+                      onTap: () => _seekToLine(synced[i]),
+                      child: AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 200),
+                        style:
+                            Theme.of(context).textTheme.headlineSmall?.copyWith(
+                              fontWeight: isActive
+                                  ? FontWeight.w700
+                                  : FontWeight.w400,
+                              color: isActive
+                                  ? colorScheme.onSurface
+                                  : colorScheme.onSurfaceVariant.withValues(
+                                      alpha: 0.6,
+                                    ),
+                            ) ??
+                            const TextStyle(),
+                        child: Text(synced[i].text),
+                      ),
+                    ),
+                  );
+                }(),
+            ],
+          ),
         ),
       );
     }

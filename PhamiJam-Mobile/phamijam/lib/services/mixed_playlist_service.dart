@@ -77,11 +77,13 @@ class MixedPlaylistService {
     final subtitle = desktopOnly > 0
         ? '$songLabel · $desktopOnly desktop-only'
         : songLabel;
+    final description = ((data['description'] as String?) ?? '').trim();
 
     return Playlist(
       id: '$kMixedPlaylistIdPrefix${doc.id}',
       title: (data['title'] as String?) ?? 'Untitled playlist',
-      subtitle: subtitle,
+      subtitle: description.isEmpty ? subtitle : description,
+      description: description,
       thumbnailUrl: cover,
       tracks: tracks,
       isFromYoutube: false,
@@ -229,11 +231,16 @@ class MixedPlaylistService {
     return '$kMixedPlaylistIdPrefix${ref.id}';
   }
 
-  static Future<void> rename(String playlistId, String title) async {
+  static Future<void> updateDetails(
+    String playlistId, {
+    required String title,
+    required String description,
+  }) async {
     final collection = _collection;
     if (collection == null) return;
     await collection.doc(_docId(playlistId)).update({
-      'title': title,
+      'title': title.trim(),
+      'description': description.trim(),
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }

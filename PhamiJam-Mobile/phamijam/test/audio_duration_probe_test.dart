@@ -1,0 +1,112 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:phamijam/services/audio_duration_probe.dart';
+
+Future<HttpServer> _serve(Map<String, Uint8List> files) async {
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  server.listen((request) async {
+    final bytes = files[request.uri.path.substring(1)]!;
+    final range = request.headers.value('range');
+    final response = request.response;
+    if (range != null) {
+      final parts = range.substring(6).split('-');
+      final start = int.parse(parts[0]);
+      var end = int.parse(parts[1]);
+      if (end >= bytes.length) end = bytes.length - 1;
+      response.statusCode = 206;
+      response.headers.set(
+        'content-range',
+        'bytes $start-$end/${bytes.length}',
+      );
+      response.add(bytes.sublist(start, end + 1));
+    } else {
+      response.add(bytes);
+    }
+    await response.close();
+  });
+  return server;
+}
+
+Uint8List _wav(int seconds) {
+  const byteRate = 44100 * 2 * 2;
+  final dataSize = byteRate * seconds;
+  final b = ByteData(44 + dataSize);
+  void ascii(int o, String s) {
+    for (var i = 0; i < s.length; i++) {
+      b.setUint8(o + i, s.codeUnitAt(i));
+    }
+  }
+
+  ascii(0, 'RIFF');
+  b.setUint32(4, 36 + dataSize, Endian.little);
+  ascii(8, 'WAVE');
+  ascii(12, 'fmt ');
+  b.setUint32(16, 16, Endian.little);
+  b.setUint16(20, 1, Endian.little);
+  b.setUint16(22, 2, Endian.little);
+  b.setUint32(24, 44100, Endian.little);
+  b.setUint32(28, byteRate, Endian.little);
+  ascii(36, 'data');
+  b.setUint32(40, dataSize, Endian.little);
+  return b.buffer.asUint8List();
+}
+
+Uint8List _flac(int seconds) {
+  final b = Uint8List(4 + 4 + 34 + 64);
+  b.setAll(0, 'fLaC'.codeUnits);
+  b[7] = 34;
+  const si = 8;
+  const rate = 44100;
+  final samples = rate * seconds;
+  b[si + 10] = (rate >> 12) & 0xFF;
+  b[si + 11] = (rate >> 4) & 0xFF;
+  b[si + 12] = ((rate & 0x0F) << 4) | (1 << 1);
+  b[si + 13] = 0x00;
+  b[si + 14] = (samples >> 24) & 0xFF;
+  b[si + 15] = (samples >> 16) & 0xFF;
+  b[si + 16] = (samples >> 8) & 0xFF;
+  b[si + 17] = samples & 0xFF;
+  return b;
+}
+
+Uint8List _cbrMp3(int seconds) {
+  const tag = 20;
+  const bytesPerSecond = 128000 ~/ 8;
+  final b = Uint8List(10 + tag + bytesPerSecond * seconds);
+  b.setAll(0, 'ID3'.codeUnits);
+  b[3] = 3;
+  b[9] = tag;
+  final frame = 10 + tag;
+  b.setAll(frame, [0xFF, 0xFB, 0x90, 0x64]);
+  return b;
+}
+
+void main() {
+  late HttpServer server;
+  setUpAll(() async {
+    server = await _serve({
+      'song.wav': _wav(3),
+      'song.flac': _flac(5),
+      'song.mp3': _cbrMp3(10),
+    });
+  });
+  tearDownAll(() => server.close(force: true));
+
+  Future<Duration?> probe(String name) => AudioDurationProbe.probe(
+    Uri.parse('http://127.0.0.1:${server.port}/$name'),
+  );
+
+  test('reads WAV length', () async {
+    expect(await probe('song.wav'), const Duration(seconds: 3));
+  });
+
+  test('reads FLAC length', () async {
+    expect(await probe('song.flac'), const Duration(seconds: 5));
+  });
+
+  test('estimates constant-bitrate MP3 length behind an ID3 tag', () async {
+    expect(await probe('song.mp3'), const Duration(seconds: 10));
+  });
+}

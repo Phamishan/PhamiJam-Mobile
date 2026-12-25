@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/app_menu_item.dart';
 import 'package:phamijam/models/track.dart';
 import 'package:phamijam/services/artist_name.dart';
 import 'package:phamijam/widgets/network_thumbnail.dart';
@@ -129,7 +130,7 @@ class _RecentTrackCardState extends State<RecentTrackCard> {
                           },
                           itemBuilder: (context) => [
                             if (widget.onPlayNext != null)
-                              const PopupMenuItem(
+                              const AppMenuItem(
                                 value: 'play_next',
                                 child: ListTile(
                                   contentPadding: EdgeInsets.zero,
@@ -138,7 +139,7 @@ class _RecentTrackCardState extends State<RecentTrackCard> {
                                 ),
                               ),
                             if (widget.onAddToQueue != null)
-                              const PopupMenuItem(
+                              const AppMenuItem(
                                 value: 'add_to_queue',
                                 child: ListTile(
                                   contentPadding: EdgeInsets.zero,
@@ -147,7 +148,7 @@ class _RecentTrackCardState extends State<RecentTrackCard> {
                                 ),
                               ),
                             if (widget.onToggleLike != null)
-                              PopupMenuItem(
+                              AppMenuItem(
                                 value: 'toggle_like',
                                 child: ListTile(
                                   contentPadding: EdgeInsets.zero,
@@ -163,7 +164,7 @@ class _RecentTrackCardState extends State<RecentTrackCard> {
                                   ),
                                 ),
                               ),
-                            const PopupMenuItem(
+                            const AppMenuItem(
                               value: 'add_to_playlist',
                               child: ListTile(
                                 contentPadding: EdgeInsets.zero,
@@ -172,7 +173,7 @@ class _RecentTrackCardState extends State<RecentTrackCard> {
                               ),
                             ),
                             if (widget.onToggleDownload != null)
-                              PopupMenuItem(
+                              AppMenuItem(
                                 value: 'download',
                                 child: ListTile(
                                   contentPadding: EdgeInsets.zero,
@@ -189,7 +190,7 @@ class _RecentTrackCardState extends State<RecentTrackCard> {
                                 ),
                               ),
                             if (widget.onEditSong != null)
-                              const PopupMenuItem(
+                              const AppMenuItem(
                                 value: 'edit_trim',
                                 child: ListTile(
                                   contentPadding: EdgeInsets.zero,
@@ -198,7 +199,7 @@ class _RecentTrackCardState extends State<RecentTrackCard> {
                                 ),
                               ),
                             if (widget.onShare != null)
-                              const PopupMenuItem(
+                              const AppMenuItem(
                                 value: 'share',
                                 child: ListTile(
                                   contentPadding: EdgeInsets.zero,

@@ -28,10 +28,7 @@ class _SearchProfilesPageState extends State<SearchProfilesPage> {
 
   void _onChanged(String value) {
     _debounce?.cancel();
-    _debounce = Timer(
-      const Duration(milliseconds: 300),
-      () => _search(value),
-    );
+    _debounce = Timer(const Duration(milliseconds: 300), () => _search(value));
   }
 
   Future<void> _search(String value) async {
@@ -121,7 +118,10 @@ class _SearchProfilesPageState extends State<SearchProfilesPage> {
                     child:
                         (profile.avatarUrl == null ||
                             profile.avatarUrl!.isEmpty)
-                        ? Icon(Icons.person_rounded, color: colorScheme.onPrimary)
+                        ? Icon(
+                            Icons.person_rounded,
+                            color: colorScheme.onPrimary,
+                          )
                         : null,
                   ),
                   title: Text(displayName),

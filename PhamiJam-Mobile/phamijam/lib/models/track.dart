@@ -49,5 +49,22 @@ class Track {
     addedAt: addedAt,
   );
 
+  Track asPlaylistEntry({
+    required String id,
+    required String? playlistItemId,
+    required DateTime addedAt,
+  }) => Track(
+    id: id,
+    title: title,
+    artist: artist,
+    thumbnailUrl: thumbnailUrl,
+    duration: duration,
+    videoId: videoId,
+    channelId: channelId,
+    playlistItemId: playlistItemId,
+    viewCount: viewCount,
+    addedAt: addedAt,
+  );
+
   bool get isDriveSourced => (videoId ?? '').startsWith('drive:');
 }

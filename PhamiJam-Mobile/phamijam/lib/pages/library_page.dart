@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phamijam/widgets/app_menu_item.dart';
 import 'package:phamijam/widgets/motion.dart';
 import 'package:phamijam/widgets/loading_skeletons.dart';
 import 'package:phamijam/components/app_flushbar.dart';
@@ -408,7 +409,7 @@ class _LibraryPlaylistTile extends StatelessWidget {
                             },
                             itemBuilder: (context) => [
                               if (onShare != null)
-                                const PopupMenuItem(
+                                const AppMenuItem(
                                   value: 'share',
                                   child: ListTile(
                                     contentPadding: EdgeInsets.zero,
@@ -417,7 +418,7 @@ class _LibraryPlaylistTile extends StatelessWidget {
                                   ),
                                 ),
                               if (onUnsave != null)
-                                const PopupMenuItem(
+                                const AppMenuItem(
                                   value: 'unsave',
                                   child: ListTile(
                                     contentPadding: EdgeInsets.zero,
@@ -428,7 +429,7 @@ class _LibraryPlaylistTile extends StatelessWidget {
                                   ),
                                 ),
                               if (onTogglePin != null)
-                                PopupMenuItem(
+                                AppMenuItem(
                                   value: 'toggle_pin',
                                   child: ListTile(
                                     contentPadding: EdgeInsets.zero,

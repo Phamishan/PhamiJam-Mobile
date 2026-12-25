@@ -43,10 +43,8 @@ class _EditPlaylistSheetState extends State<_EditPlaylistSheet> {
     super.initState();
     _current = widget.playlist;
     _titleController = TextEditingController(text: widget.playlist.title);
-    final subtitle = widget.playlist.subtitle;
-    final looksLikePlaceholder = RegExp(r'^\d+ videos?$').hasMatch(subtitle);
     _descriptionController = TextEditingController(
-      text: looksLikePlaceholder ? '' : subtitle,
+      text: widget.playlist.description,
     );
     _privacy = widget.playlist.privacyStatus;
   }

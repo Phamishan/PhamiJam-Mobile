@@ -196,6 +196,10 @@
   - Added "Add to Liked Songs" to the song menu
   - Fixed autoplay
   - Fixed the mini player
+  - Added connected status for Google Drive folder in Settings
+  - Fixed lyrics
+  - Fixed recently added songs filter
+  - Fixed how menus look when pressing an option
 
 ## Screenshots:
 

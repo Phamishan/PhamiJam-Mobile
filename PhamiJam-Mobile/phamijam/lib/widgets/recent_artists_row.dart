@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phamijam/models/channel.dart';
 import 'package:phamijam/models/track.dart';
 import 'package:phamijam/pages/artist_page.dart';
+import 'package:phamijam/services/artist_profile_service.dart';
 import 'package:phamijam/services/youtube_service.dart';
 import 'package:phamijam/widgets/network_thumbnail.dart';
 import 'package:phamijam/services/log_service.dart';
@@ -15,12 +16,18 @@ class _RecentArtist {
 }
 
 List<_RecentArtist> _distinctArtists(List<Track> tracks, int max) {
-  final seen = <String>{};
+  final seenChannels = <String>{};
+  final seenNames = <String>{};
   final artists = <_RecentArtist>[];
   for (final track in tracks) {
     final channelId = track.channelId;
     if (channelId == null || channelId.isEmpty) continue;
-    if (!seen.add(channelId)) continue;
+    final nameKey = artistKey(track.artist);
+    if (seenChannels.contains(channelId) || seenNames.contains(nameKey)) {
+      continue;
+    }
+    seenChannels.add(channelId);
+    if (nameKey.isNotEmpty) seenNames.add(nameKey);
     artists.add(
       _RecentArtist(channelId: channelId, name: cleanArtistName(track.artist)),
     );
@@ -46,6 +53,7 @@ class RecentArtistsRow extends StatefulWidget {
 class _RecentArtistsRowState extends State<RecentArtistsRow> {
   late List<_RecentArtist> _artists;
   Map<String, Channel> _channels = {};
+  final Map<String, ArtistProfile> _profiles = {};
 
   @override
   void initState() {
@@ -69,6 +77,7 @@ class _RecentArtistsRowState extends State<RecentArtistsRow> {
 
   Future<void> _loadChannels() async {
     if (_artists.isEmpty) return;
+    _resolveProfiles();
     try {
       final channels = await YoutubeService.fetchChannelsInfo(
         _artists.map((a) => a.channelId).toList(),
@@ -80,23 +89,49 @@ class _RecentArtistsRowState extends State<RecentArtistsRow> {
     }
   }
 
+  void _resolveProfiles() {
+    for (final artist in _artists) {
+      final cached = ArtistProfileService.cached(artist.channelId, artist.name);
+      if (cached != null) {
+        _profiles[artist.channelId] = cached;
+        continue;
+      }
+      ArtistProfileService.resolve(artist.channelId, artist.name).then((
+        profile,
+      ) {
+        if (profile == null || !mounted) return;
+        setState(() => _profiles[artist.channelId] = profile);
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (_artists.isEmpty) return const SizedBox.shrink();
+    final seenIds = <String>{};
+    final shown = [
+      for (final artist in _artists)
+        if (seenIds.add(_profiles[artist.channelId]?.id ?? artist.channelId))
+          artist,
+    ];
+    if (shown.isEmpty) return const SizedBox.shrink();
 
     return SizedBox(
       height: 108,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        itemCount: _artists.length,
+        itemCount: shown.length,
         separatorBuilder: (_, _) => const SizedBox(width: 16),
         itemBuilder: (context, index) {
-          final artist = _artists[index];
+          final artist = shown[index];
           final channel = _channels[artist.channelId];
+          final profile = _profiles[artist.channelId];
+          final name =
+              profile?.name ?? cleanArtistName(channel?.name ?? artist.name);
+          final photo = profile?.thumbnailUrl ?? '';
           final onTap = openArtistPageCallback(
             context,
-            channelId: artist.channelId,
-            artistName: artist.name,
+            channelId: profile?.id ?? artist.channelId,
+            artistName: name,
           );
           return SizedBox(
             width: 76,
@@ -106,7 +141,7 @@ class _RecentArtistsRowState extends State<RecentArtistsRow> {
               child: Column(
                 children: [
                   NetworkThumbnail(
-                    url: channel?.thumbnailUrl ?? '',
+                    url: photo.isNotEmpty ? photo : channel?.thumbnailUrl ?? '',
                     width: 68,
                     height: 68,
                     borderRadius: BorderRadius.circular(999),
@@ -114,7 +149,7 @@ class _RecentArtistsRowState extends State<RecentArtistsRow> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    cleanArtistName(channel?.name ?? artist.name),
+                    name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
