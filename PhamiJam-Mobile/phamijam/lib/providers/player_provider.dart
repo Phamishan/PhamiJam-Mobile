@@ -322,6 +322,11 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     );
   }
 
+  void _discardActivePlay() {
+    _activePlayTrack = null;
+    _activePlayStartedAt = null;
+  }
+
   void _beginActivePlay(Track? track) {
     _activePlayTrack = track;
     _activePlayStartedAt = DateTime.now();
@@ -1028,6 +1033,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       _pushSessionIfHosting();
       _pushNowPlayingIfActive();
     } catch (error, stackTrace) {
+      _discardActivePlay();
       Log.e(
         'player',
         'load FAILED for ${_desc(track)} after '
@@ -1084,6 +1090,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       _pushNowPlayingIfActive();
       return true;
     } catch (error) {
+      _discardActivePlay();
       debugPrint('[crossfade] handoff to main player failed: $error');
       return false;
     } finally {
@@ -1108,6 +1115,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       if (!seen.add(index)) break;
       final videoId = _queue[index].videoId;
       if (videoId == null || videoId.isEmpty) continue;
+      if (videoId.startsWith(driveTrackIdPrefix)) continue;
       _audioHandler.prefetch(videoId);
     }
   }
@@ -1120,6 +1128,20 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
             text.contains('is unplayable'))) {
       UnavailableSongs.instance.add(id);
     }
+  }
+
+  static const String _driveRefusedMessage =
+      "Google Drive is blocking downloads from this folder right now. "
+      "Try again later.";
+
+  bool _driveRefusedLastStart = false;
+
+  static bool _isDriveRefusal(Track track, Object error) {
+    if (!(track.videoId ?? '').startsWith(driveTrackIdPrefix)) return false;
+    final text = error.toString();
+    return text.contains('-1102') ||
+        text.contains('permission to access') ||
+        text.contains('403');
   }
 
   Future<bool> _tryStartTrack(
@@ -1137,8 +1159,15 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
         trimStartOverride: trimStartOverride,
         trimEndOverride: trimEndOverride,
       );
+      _driveRefusedLastStart = false;
       return true;
     } catch (error) {
+      if (_isDriveRefusal(track, error)) {
+        Log.w('player', 'Google Drive refused ${_desc(track)}', error);
+        _driveRefusedLastStart = true;
+        return false;
+      }
+      _driveRefusedLastStart = false;
       Log.w('player', 'start failed for ${_desc(track)}, retrying once', error);
       _noteIfUnavailable(track, error);
     }
@@ -1155,6 +1184,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     } catch (error) {
       Log.e('player', 'retry also failed for ${_desc(track)}', error);
       _noteIfUnavailable(track, error);
+      _driveRefusedLastStart = _isDriveRefusal(track, error);
       return false;
     }
   }
@@ -1229,6 +1259,12 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
             '${_formatCouldNotPlayMessage(titles)} Skipped to the next song.';
         notifyListeners();
       }
+      return;
+    }
+    if (_driveRefusedLastStart) {
+      _consecutiveStreamErrors = 0;
+      playbackErrorMessage = _driveRefusedMessage;
+      notifyListeners();
       return;
     }
     titles.add(track.title);
@@ -1346,6 +1382,12 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
     _persistSession();
     if (!started) {
+      if (_driveRefusedLastStart) {
+        _consecutiveStreamErrors = 0;
+        playbackErrorMessage = _driveRefusedMessage;
+        notifyListeners();
+        return;
+      }
       _consecutiveStreamErrors++;
       if (_consecutiveStreamErrors < _maxConsecutiveStreamErrors) {
         playbackErrorMessage = 'Couldn\'t play "$failedTitle" - skipped.';
@@ -1354,7 +1396,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       } else {
         _consecutiveStreamErrors = 0;
         playbackErrorMessage =
-            "Having trouble playing music - check your connection.";
+            "Couldn't play several songs in a row, so playback stopped.";
         notifyListeners();
       }
     } else {

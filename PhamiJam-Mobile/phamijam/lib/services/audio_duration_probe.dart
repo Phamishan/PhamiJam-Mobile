@@ -3,6 +3,14 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+class ProbeRefusedException implements Exception {
+  final int statusCode;
+  const ProbeRefusedException(this.statusCode);
+
+  @override
+  String toString() => 'server refused the request ($statusCode)';
+}
+
 class AudioDurationProbe {
   AudioDurationProbe._();
 
@@ -49,6 +57,8 @@ class AudioDurationProbe {
         }
       }
       return _mp3(frames, size == null ? null : size - audioStart);
+    } on ProbeRefusedException {
+      rethrow;
     } catch (_) {
       return null;
     } finally {
@@ -253,6 +263,10 @@ class AudioDurationProbe {
     final response = await client.send(request).timeout(_timeout);
     if (response.statusCode != 206 && response.statusCode != 200) {
       await response.stream.drain<void>().catchError((_) {});
+      final status = response.statusCode;
+      if (status == 401 || status == 403 || status == 429) {
+        throw ProbeRefusedException(status);
+      }
       return null;
     }
     final skip = response.statusCode == 200 ? start : 0;

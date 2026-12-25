@@ -189,35 +189,47 @@ class GoogleDriveService {
     '$_driveApiBase/files/$fileId',
   ).replace(queryParameters: {'alt': 'media', 'key': _apiKey});
 
-  static final Set<String> _probing = {};
+  static final Set<String> _probeTried = {};
+  static bool _probeRefused = false;
 
   static Future<void> fillMissingDurations(
     List<String> fileIds,
     void Function(String fileId, Duration duration) onFound,
   ) async {
+    if (_probeRefused) return;
+    if (!await DriveFolderService.getRequiresAuth()) return;
     final queue = [
       for (final id in fileIds)
-        if (_probing.add(id)) id,
+        if (_probeTried.add(id)) id,
     ];
-    Future<void> worker() async {
-      while (queue.isNotEmpty) {
-        final fileId = queue.removeAt(0);
-        try {
-          final duration = await AudioDurationProbe.probe(
-            streamUri(fileId),
-            headers: await streamHeaders(fileId),
-          );
-          if (duration == null) continue;
+    var failuresInARow = 0;
+    for (final fileId in queue) {
+      if (_probeRefused) return;
+      try {
+        final duration = await AudioDurationProbe.probe(
+          streamUri(fileId),
+          headers: await streamHeaders(fileId),
+        );
+        if (duration == null) {
+          failuresInARow++;
+        } else {
+          failuresInARow = 0;
           await DriveDurationCacheService.setDuration(fileId, duration);
           onFound(fileId, duration);
-        } catch (error) {
-          Log.w('drive', 'could not work out a Drive song length', error);
-        } finally {
-          _probing.remove(fileId);
         }
+      } on ProbeRefusedException catch (error) {
+        _probeRefused = true;
+        Log.w('drive', 'Drive refused a song length lookup, stopping', error);
+        return;
+      } catch (error) {
+        failuresInARow++;
+        Log.w('drive', 'could not work out a Drive song length', error);
       }
+      if (failuresInARow >= 3) {
+        Log.w('drive', 'stopping song length lookups after repeated failures');
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 400));
     }
-
-    await Future.wait([for (var i = 0; i < 3; i++) worker()]);
   }
 }

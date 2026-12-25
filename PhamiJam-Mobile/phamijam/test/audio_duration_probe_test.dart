@@ -109,4 +109,21 @@ void main() {
   test('estimates constant-bitrate MP3 length behind an ID3 tag', () async {
     expect(await probe('song.mp3'), const Duration(seconds: 10));
   });
+
+  test('a refused download is reported instead of hidden', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((request) async {
+      request.response.statusCode = 403;
+      await request.response.close();
+    });
+    addTearDown(() => server.close(force: true));
+    await expectLater(
+      AudioDurationProbe.probe(
+        Uri.parse('http://127.0.0.1:${server.port}/song.mp3'),
+      ),
+      throwsA(
+        isA<ProbeRefusedException>().having((e) => e.statusCode, 'status', 403),
+      ),
+    );
+  });
 }
