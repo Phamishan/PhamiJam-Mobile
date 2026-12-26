@@ -98,7 +98,14 @@ class _ProfilePageState extends State<ProfilePage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profile'),
+        centerTitle: false,
+        titleSpacing: 16,
+        title: Text(
+          'Profile',
+          style: Theme.of(
+            context,
+          ).textTheme.headlineMedium?.copyWith(fontSize: 22),
+        ),
         actions: editing
             ? [
                 TextButton(onPressed: _cancelEdit, child: const Text('Cancel')),

@@ -12,7 +12,10 @@ class AppMenuItem<T> extends PopupMenuItem<T> {
     super.labelTextStyle,
     super.mouseCursor,
     required super.child,
+    this.selected = false,
   });
+
+  final bool selected;
 
   @override
   PopupMenuItemState<T, AppMenuItem<T>> createState() => _AppMenuItemState<T>();
@@ -26,7 +29,8 @@ class _AppMenuItemState<T> extends PopupMenuItemState<T, AppMenuItem<T>> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       child: Material(
-        type: MaterialType.transparency,
+        type: widget.selected ? MaterialType.canvas : MaterialType.transparency,
+        color: widget.selected ? onSurface.withValues(alpha: 0.10) : null,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         clipBehavior: Clip.antiAlias,
         child: Theme(
@@ -41,4 +45,16 @@ class _AppMenuItemState<T> extends PopupMenuItemState<T, AppMenuItem<T>> {
       ),
     );
   }
+}
+
+class NoSelectedMenuFill extends StatelessWidget {
+  const NoSelectedMenuFill({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: Theme.of(context).copyWith(highlightColor: Colors.transparent),
+    child: child,
+  );
 }

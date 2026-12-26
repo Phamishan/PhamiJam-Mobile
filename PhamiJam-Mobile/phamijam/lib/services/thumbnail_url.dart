@@ -30,3 +30,10 @@ String hiResThumbnail(String url, {int size = 1080}) {
   }
   return url;
 }
+
+final RegExp _letterboxedYouTube = RegExp(
+  r'^https?://i\d*\.ytimg\.com/vi(?:_webp)?/[^/?]+/'
+  r'(?:default|hqdefault|sddefault|0)\.(?:jpg|webp)$',
+);
+
+bool isLetterboxedYouTube(String url) => _letterboxedYouTube.hasMatch(url);

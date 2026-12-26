@@ -36,6 +36,19 @@ class Track {
     addedAt: addedAt,
   );
 
+  Track withNames({required String title, required String artist}) => Track(
+    id: id,
+    title: title,
+    artist: artist,
+    thumbnailUrl: thumbnailUrl,
+    duration: duration,
+    videoId: videoId,
+    channelId: channelId,
+    playlistItemId: playlistItemId,
+    viewCount: viewCount,
+    addedAt: addedAt,
+  );
+
   Track withStats({int? viewCount, Duration? duration}) => Track(
     id: id,
     title: title,

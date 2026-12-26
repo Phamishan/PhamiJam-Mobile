@@ -65,7 +65,7 @@ class _SavePlaylistSheetState extends State<_SavePlaylistSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Save a playlist',
+              'Import YouTube playlist',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 16),
@@ -98,7 +98,7 @@ class _SavePlaylistSheetState extends State<_SavePlaylistSheet> {
                           color: colorScheme.onPrimary,
                         ),
                       )
-                    : const Text('Save'),
+                    : const Text('Import'),
               ),
             ),
           ],

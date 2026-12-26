@@ -83,6 +83,40 @@ Uint8List _cbrMp3(int seconds) {
   return b;
 }
 
+Uint8List _taggedMp3({required int coverBytes}) {
+  List<int> frame(String id, List<int> data) => [
+    ...id.codeUnits,
+    for (final shift in [24, 16, 8, 0]) (data.length >> shift) & 0xFF,
+    0,
+    0,
+    ...data,
+  ];
+  List<int> utf16(String text) => [
+    1,
+    0xFF,
+    0xFE,
+    for (final unit in text.codeUnits) ...[unit & 0xFF, unit >> 8],
+  ];
+  final frames = [
+    ...frame('APIC', List.filled(coverBytes, 7)),
+    ...frame('TIT2', utf16('Déjà Vu')),
+    ...frame('TPE1', utf16('Beyoncé')),
+  ];
+  return Uint8List.fromList([
+    ...'ID3'.codeUnits,
+    3,
+    0,
+    0,
+    for (final shift in [21, 14, 7, 0]) (frames.length >> shift) & 0x7F,
+    ...frames,
+    0xFF,
+    0xFB,
+    0x90,
+    0x64,
+    ...List.filled(20000, 0),
+  ]);
+}
+
 void main() {
   late HttpServer server;
   setUpAll(() async {
@@ -90,13 +124,15 @@ void main() {
       'song.wav': _wav(3),
       'song.flac': _flac(5),
       'song.mp3': _cbrMp3(10),
+      'small_cover.mp3': _taggedMp3(coverBytes: 500),
+      'large_cover.mp3': _taggedMp3(coverBytes: 300000),
     });
   });
   tearDownAll(() => server.close(force: true));
 
-  Future<Duration?> probe(String name) => AudioDurationProbe.probe(
+  Future<Duration?> probe(String name) async => (await AudioDurationProbe.probe(
     Uri.parse('http://127.0.0.1:${server.port}/$name'),
-  );
+  ))?.duration;
 
   test('reads WAV length', () async {
     expect(await probe('song.wav'), const Duration(seconds: 3));
@@ -109,6 +145,15 @@ void main() {
   test('estimates constant-bitrate MP3 length behind an ID3 tag', () async {
     expect(await probe('song.mp3'), const Duration(seconds: 10));
   });
+
+  for (final name in ['small_cover.mp3', 'large_cover.mp3']) {
+    test('reads the tags of $name', () async {
+      final details = await AudioDurationProbe.probe(
+        Uri.parse('http://127.0.0.1:${server.port}/$name'),
+      );
+      expect(details?.tags, (title: 'Déjà Vu', artist: 'Beyoncé'));
+    });
+  }
 
   test('a refused download is reported instead of hidden', () async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);

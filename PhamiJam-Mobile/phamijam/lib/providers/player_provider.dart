@@ -25,6 +25,10 @@ enum PlayerRepeatMode { off, all, one }
 
 enum VideoSurfaceHost { none, nowPlaying, fullscreen }
 
+class _LoadSuperseded implements Exception {
+  const _LoadSuperseded();
+}
+
 class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
   PlayerProvider({required PhamiJamAudioHandler audioHandler})
     : _audioHandler = audioHandler {
@@ -214,8 +218,11 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<bool> _tryAppendAutoplayContinuation() async {
     if (_autoplayEnabledLookup?.call() != true) return false;
-    final seedVideoId = _currentTrack?.videoId;
-    if (seedVideoId == null || seedVideoId.isEmpty) return false;
+    final seedVideoId = _autoplaySeedVideoId();
+    if (seedVideoId == null) {
+      Log.i('autoplay', 'no YouTube song in the queue to continue from');
+      return false;
+    }
     if (_autoplayAttemptedSeedVideoId == seedVideoId) return false;
     _autoplayAttemptedSeedVideoId = seedVideoId;
 
@@ -235,6 +242,19 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     _queue = List<Track>.from(_queue)..addAll(continuation);
     _originalQueue = List<Track>.from(_originalQueue)..addAll(continuation);
     return true;
+  }
+
+  String? _autoplaySeedVideoId() {
+    bool usable(String? id) =>
+        id != null && id.isNotEmpty && !id.startsWith(driveTrackIdPrefix);
+    final current = _currentTrack?.videoId;
+    if (usable(current)) return current;
+    final last = _queueIndex.clamp(-1, _queue.length - 1);
+    for (var i = last; i >= 0; i--) {
+      final id = _queue[i].videoId;
+      if (usable(id)) return id;
+    }
+    return null;
   }
 
   Duration? get trimStart => _trimStart;
@@ -366,6 +386,15 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       _consecutiveStreamErrors = 0;
       Log.i('player', 'reload after stream error succeeded');
     } catch (reloadError) {
+      _noteIfUnavailable(track, reloadError);
+      if (UnavailableSongs.instance.contains(track.videoId)) {
+        Log.w('player', '${_desc(track)} is no longer available, skipping');
+        playbackErrorMessage = 'Couldn\'t play "${track.title}" - skipped.';
+        notifyListeners();
+        if (_autoAdvanceRateLimited()) return;
+        await _localNext();
+        return;
+      }
       _consecutiveStreamErrors++;
       Log.e(
         'player',
@@ -1021,8 +1050,12 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       'loading ${_desc(track)} start=${effectiveStartAt.inSeconds}s'
           '${_trimStart != null ? ' trim=${_trimStart!.inSeconds}-${_trimEnd?.inSeconds}s' : ''}',
     );
+    final loading = _audioHandler.loadTrack(track, startAt: effectiveStartAt);
+    final requestId = _audioHandler.loadRequestId;
+    bool superseded() => _audioHandler.loadRequestId != requestId;
     try {
-      await _audioHandler.loadTrack(track, startAt: effectiveStartAt);
+      await loading;
+      if (superseded()) throw const _LoadSuperseded();
       await _audioHandler.player.setVolume(_volume);
       Log.i(
         'player',
@@ -1032,7 +1065,17 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       _prefetchUpcomingTracks();
       _pushSessionIfHosting();
       _pushNowPlayingIfActive();
+    } on _LoadSuperseded {
+      Log.i('player', 'load of ${_desc(track)} replaced by a newer request');
+      rethrow;
     } catch (error, stackTrace) {
+      if (superseded()) {
+        Log.i(
+          'player',
+          'load of ${_desc(track)} replaced by a newer request ($error)',
+        );
+        throw const _LoadSuperseded();
+      }
       _discardActivePlay();
       Log.e(
         'player',
@@ -1043,8 +1086,10 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       );
       rethrow;
     } finally {
-      _isLoadingTrack = false;
-      notifyListeners();
+      if (!superseded()) {
+        _isLoadingTrack = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -1066,18 +1111,19 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     _trimEnd = trim != null ? Duration(milliseconds: trim.endMs) : null;
     notifyListeners();
 
+    final preloadAt = _clampToTrim(
+      fadePlayer.position + const Duration(milliseconds: 400),
+    );
+    final loading = _audioHandler.loadTrack(
+      track,
+      startAt: preloadAt,
+      autoPlay: false,
+    );
+    final requestId = _audioHandler.loadRequestId;
+    bool superseded() => _audioHandler.loadRequestId != requestId;
     try {
-      final preloadAt = _clampToTrim(
-        fadePlayer.position + const Duration(milliseconds: 400),
-      );
-      final loading = _audioHandler.loadTrack(
-        track,
-        startAt: preloadAt,
-        autoPlay: false,
-      );
-      final requestId = _audioHandler.loadRequestId;
       await loading;
-      if (_audioHandler.loadRequestId != requestId) return true;
+      if (superseded()) return true;
 
       await _audioHandler.player.setVolume(0);
       await _audioHandler.player.seek(
@@ -1090,12 +1136,15 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       _pushNowPlayingIfActive();
       return true;
     } catch (error) {
+      if (superseded()) return true;
       _discardActivePlay();
       debugPrint('[crossfade] handoff to main player failed: $error');
       return false;
     } finally {
-      _isLoadingTrack = false;
-      notifyListeners();
+      if (!superseded()) {
+        _isLoadingTrack = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -1116,6 +1165,7 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       final videoId = _queue[index].videoId;
       if (videoId == null || videoId.isEmpty) continue;
       if (videoId.startsWith(driveTrackIdPrefix)) continue;
+      if (UnavailableSongs.instance.contains(videoId)) continue;
       _audioHandler.prefetch(videoId);
     }
   }
@@ -1124,8 +1174,11 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     final text = error.toString();
     final id = track.videoId;
     if (id != null &&
+        !id.startsWith(driveTrackIdPrefix) &&
         (text.contains('VideoUnplayableException') ||
-            text.contains('is unplayable'))) {
+            text.contains('VideoUnavailableException') ||
+            text.contains('is unplayable') ||
+            text.contains('is unavailable'))) {
       UnavailableSongs.instance.add(id);
     }
   }
@@ -1161,6 +1214,8 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       );
       _driveRefusedLastStart = false;
       return true;
+    } on _LoadSuperseded {
+      return true;
     } catch (error) {
       if (_isDriveRefusal(track, error)) {
         Log.w('player', 'Google Drive refused ${_desc(track)}', error);
@@ -1168,10 +1223,19 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
         return false;
       }
       _driveRefusedLastStart = false;
-      Log.w('player', 'start failed for ${_desc(track)}, retrying once', error);
       _noteIfUnavailable(track, error);
+      if (UnavailableSongs.instance.contains(track.videoId)) {
+        Log.w('player', '${_desc(track)} is unavailable, not retrying', error);
+        return false;
+      }
+      Log.w('player', 'start failed for ${_desc(track)}, retrying once', error);
     }
+    final failedRequestId = _audioHandler.loadRequestId;
     await Future.delayed(const Duration(milliseconds: 700));
+    if (_audioHandler.loadRequestId != failedRequestId) {
+      Log.i('player', 'skipping retry of ${_desc(track)}: playback moved on');
+      return true;
+    }
     try {
       await _startTrack(
         track,
@@ -1180,6 +1244,8 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
         trimStartOverride: trimStartOverride,
         trimEndOverride: trimEndOverride,
       );
+      return true;
+    } on _LoadSuperseded {
       return true;
     } catch (error) {
       Log.e('player', 'retry also failed for ${_desc(track)}', error);
@@ -1536,6 +1602,8 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     _exitListenAlongIfActive();
     unawaited(ListenAlongService.clearNowPlaying());
     _finalizeActivePlay();
+    _audioHandler.cancelPendingLoads();
+    _isLoadingTrack = false;
     await _audioHandler.player.stop();
     _currentTrack = null;
     _queue = [];

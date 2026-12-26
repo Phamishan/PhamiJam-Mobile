@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:phamijam/services/audio_tags.dart';
+
+typedef AudioDetails = ({Duration? duration, AudioTags tags});
 
 class ProbeRefusedException implements Exception {
   final int statusCode;
@@ -17,7 +20,7 @@ class AudioDurationProbe {
   static const int _headBytes = 64 * 1024;
   static const Duration _timeout = Duration(seconds: 15);
 
-  static Future<Duration?> probe(
+  static Future<AudioDetails?> probe(
     Uri uri, {
     Map<String, String> headers = const {},
   }) async {
@@ -28,12 +31,23 @@ class AudioDurationProbe {
       final b = head.bytes;
       final size = head.totalSize;
 
-      if (_ascii(b, 0, 4) == 'fLaC') return _flac(b);
+      final tagReader = AudioTagReader(
+        b,
+        (start, length) async =>
+            (await _range(client, uri, headers, start, length))?.bytes,
+      );
+
+      if (_ascii(b, 0, 4) == 'fLaC') {
+        return (duration: _flac(b), tags: await tagReader.flac());
+      }
       if (_ascii(b, 0, 4) == 'RIFF' && _ascii(b, 8, 4) == 'WAVE') {
-        return _wav(b);
+        return (duration: _wav(b), tags: noAudioTags);
       }
       if (_ascii(b, 0, 4) == 'OggS') {
-        return await _ogg(client, uri, headers, b, size);
+        return (
+          duration: await _ogg(client, uri, headers, b, size),
+          tags: tagReader.ogg(),
+        );
       }
       if (_ascii(b, 4, 4) == 'ftyp') {
         return await _mp4(client, uri, headers, b, size);
@@ -41,22 +55,27 @@ class AudioDurationProbe {
 
       var audioStart = 0;
       var frames = b;
+      var tags = noAudioTags;
       if (_ascii(b, 0, 3) == 'ID3') {
         final tagSize =
             ((b[6] & 0x7F) << 21) |
             ((b[7] & 0x7F) << 14) |
             ((b[8] & 0x7F) << 7) |
             (b[9] & 0x7F);
+        tags = await tagReader.id3();
         audioStart = 10 + tagSize + ((b[5] & 0x10) != 0 ? 10 : 0);
         if (audioStart + 4096 > b.length) {
           final tail = await _range(client, uri, headers, audioStart, 16384);
-          if (tail == null) return null;
+          if (tail == null) return (duration: null, tags: tags);
           frames = tail.bytes;
         } else {
           frames = Uint8List.sublistView(b, audioStart);
         }
       }
-      return _mp3(frames, size == null ? null : size - audioStart);
+      return (
+        duration: _mp3(frames, size == null ? null : size - audioStart),
+        tags: tags,
+      );
     } on ProbeRefusedException {
       rethrow;
     } catch (_) {
@@ -204,7 +223,7 @@ class AudioDurationProbe {
     return null;
   }
 
-  static Future<Duration?> _mp4(
+  static Future<AudioDetails?> _mp4(
     http.Client client,
     Uri uri,
     Map<String, String> headers,
@@ -234,16 +253,21 @@ class AudioDurationProbe {
             ? Uint8List.sublistView(head, offset, offset + want)
             : (await _range(client, uri, headers, offset, want))?.bytes;
         if (moov == null) return null;
+        final tags = AudioTagReader.mp4(moov);
         final mvhd = _indexOf(moov, 'mvhd');
-        if (mvhd < 0) return null;
+        if (mvhd < 0) return (duration: null, tags: tags);
         final data = mvhd + 4;
         final v1 = moov[data] == 1;
         final timescale = _u32be(moov, data + (v1 ? 20 : 12));
         final duration = v1
             ? _u32be(moov, data + 24) * 4294967296 + _u32be(moov, data + 28)
             : _u32be(moov, data + 16);
-        if (timescale <= 0 || duration <= 0) return null;
-        return _seconds(duration / timescale);
+        return (
+          duration: timescale <= 0 || duration <= 0
+              ? null
+              : _seconds(duration / timescale),
+          tags: tags,
+        );
       }
       offset += boxSize;
     }

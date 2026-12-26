@@ -5,17 +5,22 @@ import 'package:phamijam/providers/library_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:phamijam/services/log_service.dart';
 
-Future<Playlist?> showCreatePlaylistSheet(BuildContext context) {
+Future<Playlist?> showCreatePlaylistSheet(
+  BuildContext context, {
+  required bool mixed,
+}) {
   return showModalBottomSheet<Playlist?>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-    builder: (sheetContext) => const _CreatePlaylistSheet(),
+    builder: (sheetContext) => _CreatePlaylistSheet(mixed: mixed),
   );
 }
 
 class _CreatePlaylistSheet extends StatefulWidget {
-  const _CreatePlaylistSheet();
+  const _CreatePlaylistSheet({required this.mixed});
+
+  final bool mixed;
 
   @override
   State<_CreatePlaylistSheet> createState() => _CreatePlaylistSheetState();
@@ -26,7 +31,6 @@ class _CreatePlaylistSheetState extends State<_CreatePlaylistSheet> {
   final _descriptionController = TextEditingController();
   String _privacy = 'private';
   bool _creating = false;
-  bool _mixed = false;
 
   @override
   void dispose() {
@@ -42,7 +46,7 @@ class _CreatePlaylistSheetState extends State<_CreatePlaylistSheet> {
     setState(() => _creating = true);
     final library = context.read<LibraryProvider>();
     try {
-      final playlist = _mixed
+      final playlist = widget.mixed
           ? await library.createMixedPlaylist(title)
           : await library.createPlaylist(
               title,
@@ -53,7 +57,7 @@ class _CreatePlaylistSheetState extends State<_CreatePlaylistSheet> {
       Navigator.of(context).pop(playlist);
       AppFlushbar.success(
         context,
-        _mixed ? 'Created "$title"' : 'Created "$title" on YouTube',
+        widget.mixed ? 'Created "$title"' : 'Created "$title" on YouTube',
       );
     } catch (error) {
       Log.e('library', 'create failed', error);
@@ -82,43 +86,18 @@ class _CreatePlaylistSheetState extends State<_CreatePlaylistSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Create playlist',
+              widget.mixed ? 'New PhamiJam playlist' : 'New YouTube playlist',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 4),
             Text(
-              _mixed
+              widget.mixed
                   ? 'A PhamiJam playlist can mix YouTube songs and Google '
                         'Drive songs. It lives in PhamiJam, not on YouTube.'
                   : 'This creates a real playlist on your YouTube account.',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 16),
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(
-                  value: false,
-                  label: Text('YouTube'),
-                  icon: Icon(Icons.smart_display_rounded),
-                ),
-                ButtonSegment(
-                  value: true,
-                  label: Text('Mixed'),
-                  icon: Icon(Icons.library_music_rounded),
-                ),
-              ],
-              selected: {_mixed},
-              showSelectedIcon: false,
-              onSelectionChanged: (selection) =>
-                  setState(() => _mixed = selection.first),
-              style: SegmentedButton.styleFrom(
-                backgroundColor: colorScheme.surfaceContainerHigh,
-                foregroundColor: colorScheme.onSurfaceVariant,
-                selectedBackgroundColor: colorScheme.primary,
-                selectedForegroundColor: colorScheme.onPrimary,
-              ),
-            ),
-            const SizedBox(height: 12),
             TextField(
               controller: _titleController,
               autofocus: true,
@@ -134,7 +113,7 @@ class _CreatePlaylistSheetState extends State<_CreatePlaylistSheet> {
                 ),
               ),
             ),
-            if (!_mixed) ...[
+            if (!widget.mixed) ...[
               const SizedBox(height: 12),
               TextField(
                 controller: _descriptionController,

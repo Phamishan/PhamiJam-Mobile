@@ -4,9 +4,11 @@ import 'package:phamijam/widgets/motion.dart';
 import 'package:phamijam/widgets/loading_skeletons.dart';
 import 'package:phamijam/components/app_flushbar.dart';
 import 'package:phamijam/components/create_playlist_sheet.dart';
+import 'package:phamijam/components/playlist_actions_dialog.dart';
 import 'package:phamijam/components/playlist_pin_action.dart';
 import 'package:phamijam/components/save_playlist_sheet.dart';
 import 'package:phamijam/models/playlist.dart';
+import 'package:phamijam/pages/import_spotify_page.dart';
 import 'package:phamijam/providers/library_provider.dart';
 import 'package:phamijam/providers/saved_playlists_provider.dart';
 import 'package:phamijam/providers/settings_provider.dart';
@@ -80,6 +82,25 @@ class _LibraryPageState extends State<LibraryPage> {
     _restoreFilter();
   }
 
+  Future<void> _showPlaylistActions() async {
+    final action = await showPlaylistActionsDialog(context);
+    if (action == null || !mounted) return;
+    Playlist? playlist;
+    switch (action) {
+      case PlaylistAction.createYoutube:
+        playlist = await showCreatePlaylistSheet(context, mixed: false);
+      case PlaylistAction.createPhamijam:
+        playlist = await showCreatePlaylistSheet(context, mixed: true);
+      case PlaylistAction.importYoutube:
+        await showSavePlaylistSheet(context);
+      case PlaylistAction.importSpotify:
+        playlist = await Navigator.of(context).push<Playlist>(
+          MaterialPageRoute(builder: (_) => const ImportSpotifyPage()),
+        );
+    }
+    if (playlist != null && mounted) widget.onOpenPlaylist(playlist);
+  }
+
   void _openLocalFiles(BuildContext context, LibraryProvider library) {
     if (!library.hasConnectedDriveFolder) {
       AppFlushbar.info(
@@ -111,21 +132,9 @@ class _LibraryPageState extends State<LibraryPage> {
                   context,
                 ).textTheme.headlineMedium?.copyWith(fontSize: 22),
               ),
-              Row(
-                children: [
-                  _ActionIconButton(
-                    icon: Icons.bookmark_add_outlined,
-                    onTap: () => showSavePlaylistSheet(context),
-                  ),
-                  const SizedBox(width: 8),
-                  _ActionIconButton(
-                    icon: Icons.playlist_add_rounded,
-                    onTap: () async {
-                      final playlist = await showCreatePlaylistSheet(context);
-                      if (playlist != null) widget.onOpenPlaylist(playlist);
-                    },
-                  ),
-                ],
+              _ActionIconButton(
+                icon: Icons.playlist_add_rounded,
+                onTap: _showPlaylistActions,
               ),
             ],
           ),

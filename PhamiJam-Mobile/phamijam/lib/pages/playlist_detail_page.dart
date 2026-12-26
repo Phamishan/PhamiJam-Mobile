@@ -86,25 +86,32 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
   _PlaylistSort _sort = _PlaylistSort.custom;
   bool _isFeaturedOnProfile = false;
 
-  int _compareAddedAt(Track a, Track b, {required bool newestFirst}) {
-    final da = a.addedAt;
-    final db = b.addedAt;
-    if (da == null && db == null) return 0;
-    if (da == null) return 1;
-    if (db == null) return -1;
-    return newestFirst ? db.compareTo(da) : da.compareTo(db);
+  List<Track> _sortByAddedAt(List<Track> tracks, {required bool newestFirst}) {
+    final indexed = [for (var i = 0; i < tracks.length; i++) (i, tracks[i])];
+    indexed.sort((a, b) {
+      final da = a.$2.addedAt;
+      final db = b.$2.addedAt;
+      if (da != null && db != null) {
+        final byDate = newestFirst ? db.compareTo(da) : da.compareTo(db);
+        if (byDate != 0) return byDate;
+      } else if (da != null || db != null) {
+        return da == null ? 1 : -1;
+      }
+      return newestFirst ? b.$1.compareTo(a.$1) : a.$1.compareTo(b.$1);
+    });
+    return [for (final entry in indexed) entry.$2];
   }
 
   List<Track> _applySort(List<Track> tracks) {
     if (_sort == _PlaylistSort.custom) return tracks;
-    final sorted = List<Track>.from(tracks);
+    var sorted = List<Track>.from(tracks);
     switch (_sort) {
       case _PlaylistSort.custom:
         break;
       case _PlaylistSort.dateAddedNewest:
-        sorted.sort((a, b) => _compareAddedAt(a, b, newestFirst: true));
+        sorted = _sortByAddedAt(tracks, newestFirst: true);
       case _PlaylistSort.dateAddedOldest:
-        sorted.sort((a, b) => _compareAddedAt(a, b, newestFirst: false));
+        sorted = _sortByAddedAt(tracks, newestFirst: false);
       case _PlaylistSort.durationShort:
         sorted.sort((a, b) => a.duration.compareTo(b.duration));
       case _PlaylistSort.durationLong:
@@ -1276,34 +1283,37 @@ class _PlaylistDetailPageState extends State<PlaylistDetailPage> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      PopupMenuButton<_PlaylistSort>(
-                        tooltip: '',
-                        initialValue: _sort,
-                        onSelected: _selectSort,
-                        icon: Icon(
-                          _sort == _PlaylistSort.custom
-                              ? Icons.sort_rounded
-                              : Icons.filter_list_rounded,
-                          color: _sort == _PlaylistSort.custom
-                              ? colorScheme.onSurfaceVariant
-                              : colorScheme.primary,
-                        ),
-                        itemBuilder: (context) => [
-                          for (final option in _PlaylistSort.values)
-                            AppMenuItem(
-                              value: option,
-                              child: ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading: option == _sort
-                                    ? Icon(
-                                        Icons.check_rounded,
-                                        color: colorScheme.primary,
-                                      )
-                                    : const SizedBox(width: 24),
-                                title: Text(option.label),
+                      NoSelectedMenuFill(
+                        child: PopupMenuButton<_PlaylistSort>(
+                          tooltip: '',
+                          initialValue: _sort,
+                          onSelected: _selectSort,
+                          icon: Icon(
+                            _sort == _PlaylistSort.custom
+                                ? Icons.sort_rounded
+                                : Icons.filter_list_rounded,
+                            color: _sort == _PlaylistSort.custom
+                                ? colorScheme.onSurfaceVariant
+                                : colorScheme.primary,
+                          ),
+                          itemBuilder: (context) => [
+                            for (final option in _PlaylistSort.values)
+                              AppMenuItem(
+                                value: option,
+                                selected: option == _sort,
+                                child: ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: option == _sort
+                                      ? Icon(
+                                          Icons.check_rounded,
+                                          color: colorScheme.primary,
+                                        )
+                                      : const SizedBox(width: 24),
+                                  title: Text(option.label),
+                                ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),

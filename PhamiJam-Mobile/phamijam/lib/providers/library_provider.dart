@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:phamijam/models/playlist.dart';
 import 'package:phamijam/models/track.dart';
 import 'package:phamijam/services/google_auth_service.dart';
+import 'package:phamijam/services/artist_name.dart';
+import 'package:phamijam/services/drive_song_names.dart';
 import 'package:phamijam/services/google_drive_service.dart';
 import 'package:phamijam/services/liked_songs_service.dart';
 import 'package:phamijam/services/log_service.dart';
@@ -19,6 +21,10 @@ const String kLikedSongsPlaylistId = 'liked-songs';
 const String kLocalFilesPlaylistId = 'local-files';
 
 class LibraryProvider extends ChangeNotifier {
+  LibraryProvider() {
+    DriveSongNames.instance.addListener(_applyDriveSongNames);
+  }
+
   bool isLoading = false;
   String? errorMessage;
   bool needsGoogleReconnect = false;
@@ -158,6 +164,7 @@ class LibraryProvider extends ChangeNotifier {
       (playlists) {
         Log.i('library', 'mixed playlists updated: ${playlists.length}');
         mixedPlaylists = playlists.map(_withCover).toList();
+        _applyDriveSongNames();
         notifyListeners();
         for (final id in MixedPlaylistService.takePlaylistsNeedingRepair()) {
           unawaited(
@@ -277,6 +284,7 @@ class LibraryProvider extends ChangeNotifier {
     _mixedPlaylistsSub?.cancel();
     _coverOverridesSub?.cancel();
     _driveDurationNotify?.cancel();
+    DriveSongNames.instance.removeListener(_applyDriveSongNames);
     super.dispose();
   }
 
@@ -408,6 +416,13 @@ class LibraryProvider extends ChangeNotifier {
       _likedVideoIds
         ..clear()
         ..addAll(liked.map((t) => t.videoId).whereType<String>());
+      unawaited(
+        DriveSongNames.instance.learnArtists(
+          liked.map((t) => (videoId: t.videoId ?? '', artist: t.artist)),
+        ),
+      );
+      await DriveSongNames.instance.load();
+      _applyDriveSongNames();
     } catch (error, stackTrace) {
       Log.e('library', 'liked songs refresh failed', error, stackTrace);
     }
@@ -425,7 +440,7 @@ class LibraryProvider extends ChangeNotifier {
       hasConnectedDriveFolder = files != null;
       localFiles = files ?? [];
       notifyListeners();
-      _fillDriveDurations();
+      _fillDriveDetails();
     } catch (error, stackTrace) {
       Log.e('drive', 'Drive files refresh failed', error, stackTrace);
     }
@@ -433,26 +448,69 @@ class LibraryProvider extends ChangeNotifier {
 
   Timer? _driveDurationNotify;
 
-  void _fillDriveDurations() {
-    final missing = [
+  void _notifyDriveSongsSoon() {
+    _driveDurationNotify ??= Timer(const Duration(milliseconds: 400), () {
+      _driveDurationNotify = null;
+      notifyListeners();
+    });
+  }
+
+  Track _withDriveName(Track track) {
+    if (!track.isDriveSourced) return track;
+    final name = DriveSongNames.instance.nameOf(
+      track.videoId!.substring(driveTrackIdPrefix.length),
+      fallbackName: isUnknownArtist(track.artist)
+          ? track.title
+          : '${track.artist} - ${track.title}',
+    );
+    return name.title == track.title && name.artist == track.artist
+        ? track
+        : track.withNames(title: name.title, artist: name.artist);
+  }
+
+  void _applyDriveSongNames() {
+    var changed = false;
+    List<Track> rename(List<Track> tracks) {
+      final renamed = tracks.map(_withDriveName).toList();
+      for (var i = 0; i < tracks.length; i++) {
+        if (identical(tracks[i], renamed[i])) continue;
+        changed = true;
+        return renamed;
+      }
+      return tracks;
+    }
+
+    localFiles = rename(localFiles);
+    likedSongs = rename(likedSongs);
+    recentlyPlayed = rename(recentlyPlayed);
+    mixedPlaylists = [
+      for (final playlist in mixedPlaylists)
+        () {
+          final tracks = rename(playlist.tracks);
+          return identical(tracks, playlist.tracks)
+              ? playlist
+              : playlist.copyWith(tracks: tracks);
+        }(),
+    ];
+    if (changed) _notifyDriveSongsSoon();
+  }
+
+  void _fillDriveDetails() {
+    final fileIds = [
       for (final track in localFiles)
-        if (track.duration <= Duration.zero &&
-            (track.videoId ?? '').startsWith(driveTrackIdPrefix))
+        if (track.isDriveSourced)
           track.videoId!.substring(driveTrackIdPrefix.length),
     ];
-    if (missing.isEmpty) return;
+    if (fileIds.isEmpty) return;
     unawaited(
-      GoogleDriveService.fillMissingDurations(missing, (fileId, duration) {
+      GoogleDriveService.fillMissingDetails(fileIds, (fileId, duration) {
         final index = localFiles.indexWhere(
           (t) => t.videoId == '$driveTrackIdPrefix$fileId',
         );
         if (index < 0) return;
         localFiles = List<Track>.from(localFiles)
           ..[index] = localFiles[index].withStats(duration: duration);
-        _driveDurationNotify ??= Timer(const Duration(milliseconds: 400), () {
-          _driveDurationNotify = null;
-          notifyListeners();
-        });
+        _notifyDriveSongsSoon();
       }),
     );
   }

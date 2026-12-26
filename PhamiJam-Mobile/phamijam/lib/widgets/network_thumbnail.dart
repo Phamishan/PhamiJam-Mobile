@@ -37,15 +37,32 @@ class NetworkThumbnail extends StatelessWidget {
       ),
     );
 
-    Widget network(String imageUrl, Widget onError) => CachedNetworkImage(
-      imageUrl: imageUrl,
-      width: width,
-      height: height,
-      fit: fit,
-      placeholder: (context, _) => placeholder,
-      errorWidget: (context, _, _) => onError,
-      fadeInDuration: const Duration(milliseconds: 150),
-    );
+    Widget network(String imageUrl, Widget onError) {
+      if (fit == BoxFit.cover && isLetterboxedYouTube(imageUrl)) {
+        return _WithoutBars(
+          width: width,
+          height: height,
+          builder: (imageWidth, imageHeight) => CachedNetworkImage(
+            imageUrl: imageUrl,
+            width: imageWidth,
+            height: imageHeight,
+            fit: imageWidth == null ? BoxFit.cover : BoxFit.fill,
+            placeholder: (context, _) => placeholder,
+            errorWidget: (context, _, _) => onError,
+            fadeInDuration: const Duration(milliseconds: 150),
+          ),
+        );
+      }
+      return CachedNetworkImage(
+        imageUrl: imageUrl,
+        width: width,
+        height: height,
+        fit: fit,
+        placeholder: (context, _) => placeholder,
+        errorWidget: (context, _, _) => onError,
+        fadeInDuration: const Duration(milliseconds: 150),
+      );
+    }
 
     final size = hiResSize;
     final sharpUrl = size == null ? url : hiResThumbnail(url, size: size);
@@ -59,5 +76,47 @@ class NetworkThumbnail extends StatelessWidget {
       image = ClipRRect(borderRadius: borderRadius!, child: image);
     }
     return image;
+  }
+}
+
+class _WithoutBars extends StatelessWidget {
+  const _WithoutBars({
+    required this.width,
+    required this.height,
+    required this.builder,
+  });
+
+  final double? width;
+  final double? height;
+  final Widget Function(double? imageWidth, double? imageHeight) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      height: height,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final boxWidth = constraints.maxWidth;
+          final boxHeight = constraints.maxHeight;
+          if (!boxWidth.isFinite || !boxHeight.isFinite) {
+            return builder(null, null);
+          }
+          final imageWidth = boxWidth > boxHeight * 16 / 9
+              ? boxWidth
+              : boxHeight * 16 / 9;
+          final imageHeight = imageWidth * 3 / 4;
+          return ClipRect(
+            child: OverflowBox(
+              minWidth: imageWidth,
+              maxWidth: imageWidth,
+              minHeight: imageHeight,
+              maxHeight: imageHeight,
+              child: builder(imageWidth, imageHeight),
+            ),
+          );
+        },
+      ),
+    );
   }
 }

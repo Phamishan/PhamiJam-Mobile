@@ -3,6 +3,7 @@ import 'package:phamijam/widgets/app_menu_item.dart';
 import 'package:phamijam/widgets/motion.dart';
 import 'package:phamijam/services/haptics.dart';
 import 'package:phamijam/components/app_flushbar.dart';
+import 'package:phamijam/components/edit_drive_song_dialog.dart';
 import 'package:phamijam/components/edit_track_dialog.dart';
 import 'package:phamijam/models/track.dart';
 import 'package:phamijam/services/share_link_service.dart';
@@ -259,6 +260,7 @@ class _TrackTileState extends State<TrackTile> {
                   widget.onRemove != null ||
                   widget.onAddToQueue != null ||
                   widget.onToggleDownload != null ||
+                  widget.track.isDriveSourced ||
                   _canEdit) ...[
                 const SizedBox(width: 2),
                 if (widget.downloadProgress != null)
@@ -326,6 +328,13 @@ class _TrackTileState extends State<TrackTile> {
                           widget.track,
                           playlistId: widget.playlistId,
                           playlistName: widget.playlistName,
+                        );
+                      } else if (value == 'edit_names') {
+                        showEditDriveSongDialog(
+                          context,
+                          videoId: widget.track.videoId!,
+                          title: widget.track.title,
+                          artist: widget.track.artist,
                         );
                       } else if (value == 'share') {
                         ShareLinkService.shareTrack(context, widget.track);
@@ -400,6 +409,15 @@ class _TrackTileState extends State<TrackTile> {
                             contentPadding: EdgeInsets.zero,
                             leading: Icon(Icons.content_cut_rounded),
                             title: Text('Edit song'),
+                          ),
+                        ),
+                      if (widget.track.isDriveSourced)
+                        const AppMenuItem(
+                          value: 'edit_names',
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.edit_rounded),
+                            title: Text('Edit artist and title'),
                           ),
                         ),
                       if (_canEdit)

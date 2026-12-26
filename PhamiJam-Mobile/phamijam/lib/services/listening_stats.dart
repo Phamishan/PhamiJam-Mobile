@@ -28,6 +28,8 @@ abstract final class ListeningStats {
     return _events!;
   }
 
+  static void forget() => _events = null;
+
   static Future<List<PlayEvent>> _load(DateTime now) async {
     final years = {now.year, now.subtract(const Duration(days: 7)).year};
     final lists = await Future.wait(
@@ -63,7 +65,7 @@ abstract final class ListeningStats {
           e.channelId == channelId) {
         return true;
       }
-      return key.isNotEmpty && artistKey(e.artist) == key;
+      return key.isNotEmpty && artistKey(e.countedArtist) == key;
     }).length;
   }
 

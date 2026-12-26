@@ -1,11 +1,12 @@
 import 'dart:async';
-import 'dart:io' show Platform;
+import 'dart:io' show File, Platform;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:phamijam/models/track.dart';
 import 'package:phamijam/services/audio_stream_resolver.dart';
+import 'package:phamijam/services/drive_audio_cache.dart';
 import 'package:phamijam/services/google_drive_service.dart';
 import 'package:phamijam/services/log_service.dart';
 import 'package:phamijam/services/artist_name.dart';
@@ -46,6 +47,8 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
   StreamSubscription<PlaybackEvent>? _eventSub;
   int _loadRequestId = 0;
   int get loadRequestId => _loadRequestId;
+
+  void cancelPendingLoads() => _loadRequestId++;
 
   void _wirePlayerStreams() {
     _playerStateSub = player.playerStateStream.listen((state) {
@@ -134,13 +137,11 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
 
     if (videoId.startsWith(driveTrackIdPrefix)) {
       final fileId = videoId.substring(driveTrackIdPrefix.length);
-      Log.i('audio', 'loading Google Drive file for "${track.title}"');
-      final headers = await GoogleDriveService.streamHeaders(fileId);
-      if (requestId != _loadRequestId) return;
-      await player.setAudioSource(
-        AudioSource.uri(GoogleDriveService.streamUri(fileId), headers: headers),
-        initialPosition: startAt,
-        preload: true,
+      await _setDriveSource(
+        fileId,
+        title: track.title,
+        position: startAt,
+        requestId: requestId,
       );
       if (requestId != _loadRequestId) return;
       if (autoPlay) unawaited(player.play());
@@ -206,9 +207,9 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
 
     if (videoId.startsWith(driveTrackIdPrefix)) {
       final fileId = videoId.substring(driveTrackIdPrefix.length);
-      final headers = await GoogleDriveService.streamHeaders(fileId);
+      final file = await DriveAudioCache.fetch(fileId);
       await target.setAudioSource(
-        AudioSource.uri(GoogleDriveService.streamUri(fileId), headers: headers),
+        AudioSource.uri(Uri.file(file.path)),
         initialPosition: startAt,
         preload: true,
       );
@@ -260,12 +261,61 @@ class PhamiJamAudioHandler extends BaseAudioHandler {
     throw lastError ?? StateError('No playable audio candidates');
   }
 
+  Future<void> _setDriveSource(
+    String fileId, {
+    required String title,
+    required Duration position,
+    required int requestId,
+  }) async {
+    final local = await _driveFileIfReady(fileId);
+    if (requestId != _loadRequestId) return;
+    if (local != null) {
+      Log.i('audio', 'playing cached Google Drive file for "$title"');
+      await player.setAudioSource(
+        AudioSource.uri(Uri.file(local.path)),
+        initialPosition: position,
+        preload: true,
+      );
+      return;
+    }
+    Log.i('audio', 'streaming Google Drive file for "$title"');
+    final headers = await GoogleDriveService.streamHeaders(fileId);
+    if (requestId != _loadRequestId) return;
+    await player.setAudioSource(
+      AudioSource.uri(GoogleDriveService.streamUri(fileId), headers: headers),
+      initialPosition: position,
+      preload: true,
+    );
+  }
+
+  static Future<File?> _driveFileIfReady(String fileId) async {
+    try {
+      final cached = await DriveAudioCache.cachedFile(fileId);
+      if (cached != null) return cached;
+      final pending = DriveAudioCache.pending(fileId);
+      if (pending == null) return null;
+      return await pending.timeout(const Duration(seconds: 6));
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> reloadAfterStreamError(Track track) async {
     final videoId = track.videoId;
     if (videoId == null || videoId.isEmpty) return;
     final requestId = ++_loadRequestId;
     final resumeAt = player.position;
     Log.i('audio', 'reloading $videoId at ${resumeAt.inSeconds}s after error');
+    if (videoId.startsWith(driveTrackIdPrefix)) {
+      await _setDriveSource(
+        videoId.substring(driveTrackIdPrefix.length),
+        title: track.title,
+        position: resumeAt,
+        requestId: requestId,
+      );
+      if (requestId == _loadRequestId) unawaited(player.play());
+      return;
+    }
     _resolver.invalidate(videoId);
     final resolved = await _resolver.resolve(videoId, forceRefresh: true);
     if (requestId != _loadRequestId) return;

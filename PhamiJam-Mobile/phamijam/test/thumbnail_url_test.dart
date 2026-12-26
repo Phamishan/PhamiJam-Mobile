@@ -2,38 +2,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:phamijam/services/thumbnail_url.dart';
 
 void main() {
-  test('asks Google image servers for a bigger cover', () {
-    expect(
-      hiResThumbnail('https://lh3.googleusercontent.com/abc=w60-h60-l90-rj'),
-      'https://lh3.googleusercontent.com/abc=w1080-h1080-l90-rj',
-    );
-    expect(
-      hiResThumbnail(
-        'https://yt3.ggpht.com/xyz=s88-c-k-c0x00ffffff-no-rj',
-        size: 544,
-      ),
-      'https://yt3.ggpht.com/xyz=s544-c-k-c0x00ffffff-no-rj',
-    );
-  });
-
-  test('swaps small YouTube stills for the 480p one', () {
-    expect(
-      hiResThumbnail('https://i.ytimg.com/vi/abc123/mqdefault.jpg'),
+  test('letterboxed YouTube thumbnails are recognised', () {
+    for (final url in [
       'https://i.ytimg.com/vi/abc123/hqdefault.jpg',
-    );
+      'https://i.ytimg.com/vi/abc123/default.jpg',
+      'https://i.ytimg.com/vi/abc123/sddefault.jpg',
+      'https://i1.ytimg.com/vi/abc123/0.jpg',
+      'https://i.ytimg.com/vi_webp/abc123/hqdefault.webp',
+    ]) {
+      expect(isLetterboxedYouTube(url), isTrue, reason: url);
+    }
   });
 
-  test('leaves other URLs alone', () {
-    const big = 'https://i.ytimg.com/vi/abc123/maxresdefault.jpg';
-    expect(hiResThumbnail(big), big);
-    expect(hiResThumbnail(''), '');
-    expect(
-      hiResThumbnail('https://example.com/cover.png'),
-      'https://example.com/cover.png',
-    );
-    expect(
-      hiResThumbnail('https://lh3.googleusercontent.com/noparams'),
-      'https://lh3.googleusercontent.com/noparams',
-    );
+  test('thumbnails without black bars are left alone', () {
+    for (final url in [
+      'https://i.ytimg.com/vi/abc123/mqdefault.jpg',
+      'https://i.ytimg.com/vi/abc123/maxresdefault.jpg',
+      'https://i.ytimg.com/vi/abc123/hq720.jpg',
+      'https://i.ytimg.com/vi/abc123/hqdefault.jpg?sqp=-oaymwEj&rs=AOn4',
+      'https://lh3.googleusercontent.com/abc=w120-h120-l90-rj',
+      '',
+    ]) {
+      expect(isLetterboxedYouTube(url), isFalse, reason: url);
+    }
   });
 }

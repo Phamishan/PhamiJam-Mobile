@@ -200,6 +200,11 @@
   - Fixed lyrics
   - Fixed recently added songs filter
   - Fixed how menus look when pressing an option
+- 1.3.2 - 26/12/2026
+  - Added importing Spotify playlists by link in the library (needs testing)
+  - Redesigned Jamstats ✨
+  - Added "Edit" to Google Drive songs
+  - Fixed black bars on some song covers
 
 ## Screenshots:
 

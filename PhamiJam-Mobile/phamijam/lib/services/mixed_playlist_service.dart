@@ -6,6 +6,7 @@ import 'package:phamijam/services/log_service.dart';
 import 'package:phamijam/services/youtube_service.dart';
 
 const String kMixedPlaylistIdPrefix = 'mixed-';
+const String kMixedAddedAtField = 'addedAtMs';
 
 class MixedPlaylistService {
   MixedPlaylistService._();
@@ -53,13 +54,20 @@ class MixedPlaylistService {
         : <Map>[];
     final tracks = <Track>[];
     var desktopOnly = 0;
-    for (final raw in rawTracks) {
-      final map = Map<String, dynamic>.from(raw);
+    final createdAt = data['createdAt'];
+    final legacyBase = createdAt is Timestamp
+        ? createdAt.millisecondsSinceEpoch
+        : 0;
+    for (var i = 0; i < rawTracks.length; i++) {
+      final map = Map<String, dynamic>.from(rawTracks[i]);
       if (map['source'] == 'local') {
         desktopOnly++;
         continue;
       }
-      final track = _trackFromMap(map);
+      final track = _trackFromMap(
+        map,
+        fallbackAddedAt: DateTime.fromMillisecondsSinceEpoch(legacyBase + i),
+      );
       if (track != null) tracks.add(track);
       final source = (map['source'] as String?) ?? 'youtube';
       if (source == 'youtube' &&
@@ -187,7 +195,10 @@ class MixedPlaylistService {
     );
   }
 
-  static Track? _trackFromMap(Map<String, dynamic> map) {
+  static Track? _trackFromMap(
+    Map<String, dynamic> map, {
+    required DateTime fallbackAddedAt,
+  }) {
     final videoId = map['videoId'];
     if (videoId is! String || videoId.isEmpty) return null;
     final isDrive = map['source'] == 'drive' || videoId.startsWith('drive:');
@@ -196,6 +207,7 @@ class MixedPlaylistService {
         : 'yt-$videoId';
     final durationMs = map['durationMs'];
     final artistId = map['artistId'];
+    final addedAtMs = map[kMixedAddedAtField];
     return Track(
       id: id,
       title: (map['title'] as String?) ?? '',
@@ -204,10 +216,16 @@ class MixedPlaylistService {
       duration: Duration(milliseconds: durationMs is int ? durationMs : 0),
       videoId: videoId,
       channelId: artistId is String && artistId.isNotEmpty ? artistId : null,
+      addedAt: addedAtMs is int
+          ? DateTime.fromMillisecondsSinceEpoch(addedAtMs)
+          : fallbackAddedAt,
     );
   }
 
-  static Map<String, dynamic> _trackToMap(Track track) => {
+  static Map<String, dynamic> _trackToMap(
+    Track track, {
+    required DateTime addedAt,
+  }) => {
     'source': track.isDriveSourced ? 'drive' : 'youtube',
     'videoId': track.videoId ?? '',
     'title': track.title,
@@ -216,6 +234,7 @@ class MixedPlaylistService {
     'durationMs': track.duration.inMilliseconds,
     'path': '',
     'artistId': track.channelId ?? '',
+    kMixedAddedAtField: addedAt.millisecondsSinceEpoch,
   };
 
   static Future<String> create(String title) async {
@@ -271,11 +290,17 @@ class MixedPlaylistService {
           .where((id) => id.isNotEmpty)
           .toSet();
       var added = 0;
+      final now = DateTime.now().millisecondsSinceEpoch;
       for (final track in tracks) {
         final videoId = track.videoId;
         if (videoId == null || videoId.isEmpty) continue;
         if (!knownIds.add(videoId) && !allowDuplicates) continue;
-        existing.add(_trackToMap(track));
+        existing.add(
+          _trackToMap(
+            track,
+            addedAt: DateTime.fromMillisecondsSinceEpoch(now + added),
+          ),
+        );
         added++;
       }
       if (added > 0) {
@@ -352,7 +377,10 @@ class MixedPlaylistService {
               (m) => m is Map && m['videoId'] == beforeVideoId,
             );
       if (index < 0) index = existing.length;
-      existing.insert(index, _trackToMap(track));
+      existing.insert(
+        index,
+        _trackToMap(track, addedAt: track.addedAt ?? DateTime.now()),
+      );
       transaction.update(ref, {
         'tracks': existing,
         'updatedAt': FieldValue.serverTimestamp(),
